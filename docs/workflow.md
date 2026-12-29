@@ -30,9 +30,9 @@
 
 1. 작업 브랜치에서 버전을 올리고 커밋한다.
 2. 위 절차로 `main`에 합친다.
-3. `git switch main`과 `git pull --ff-only`로 로컬 `main`을 갱신한다. 합치기의 `git push origin HEAD:main`은 로컬 `main`을 움직이지 않는다. 배포 전에 `package.json`의 버전이 릴리스할 번호인지 확인한다.
-4. `npm run deploy`로 배포한다.
-5. `git tag v<버전>`과 `git push origin v<버전>`으로 태그를 붙인다.
+3. `git switch main`과 `git pull --ff-only`로 로컬 `main`을 갱신한다. 합치기의 `git push origin HEAD:main`은 로컬 `main`을 움직이지 않는다. 태그를 붙이기 전에 `package.json`의 버전이 릴리스할 번호인지 확인한다.
+4. `git tag v<버전>`과 `git push origin v<버전>`으로 태그를 올린다. `.github/workflows/deploy.yml`이 검사하고 배포한다.
+5. 배포가 끝나면 https://jindevlab.github.io/gear-gap/ 에서 확인한다.
 6. 실제 배포 결과와 미확인 항목을 `docs/todo.md`에 남긴다.
 
 실패하면 뒤 단계를 진행하지 않고 원인을 고친다.
@@ -41,4 +41,4 @@
 
 - 문제 커밋을 `git revert`하고 다음 번호로 릴리스한다.
 - 저장 형식을 바꾼 릴리스는 되돌리지 않고, 새 형식을 읽도록 고친 수정 릴리스를 낸다.
-- 급하면 `npx wrangler rollback`으로 이전 배포로 되돌린다. 사용자 브라우저에 저장된 기록은 되돌아가지 않는다.
+- 급하면 `gh workflow run deploy.yml --ref v<이전 버전>`으로 이전 버전을 다시 배포한다. 사용자 브라우저에 저장된 기록은 되돌아가지 않는다.

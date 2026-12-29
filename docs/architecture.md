@@ -1,6 +1,6 @@
 # 구조
 
-서버 코드가 없는 정적 사이트다. Vite가 `dist/`로 빌드하고, Cloudflare Workers가 정적 파일로 내보낸다.
+서버 코드가 없는 정적 사이트다. Vite가 `dist/`로 빌드하고, GitHub Pages가 정적 파일로 내보낸다. 주소가 `/gear-gap/` 아래에 있으므로 사이트 안의 링크와 파일 경로는 상대 경로로 쓴다.
 
 ## 파일
 
@@ -20,7 +20,8 @@
 - `src/youtube-url.ts`, `src/time.ts`: 링크 해석, 시간 표기
 - `src/style.css`: 스타일
 - `design/mockup.html`: 처음 확정한 화면 시안. 이후 바뀐 부분은 반영하지 않는다. 사이트에 포함되지 않는다.
-- `wrangler.jsonc`: 배포 설정
+- `public/favicon.svg`: 탭 아이콘
+- `.github/workflows/deploy.yml`: `v` 태그를 올리면 검사하고 배포한다.
 - `.github/workflows/ci.yml`: `claude/` 브랜치를 올리면 `npm run check`를 돌린다.
 
 `practice.ts`, `bookmark-panel.ts`, `main.ts`, `youtube-player.ts`, `tab-audio.ts`를 뺀 모듈은 화면과 플레이어를 모르는 순수 계산이고, 같은 이름의 `.test.ts`가 있다.

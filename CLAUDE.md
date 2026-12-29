@@ -1,6 +1,6 @@
 # Gear Gap
 
-유튜브 링크를 받아 마커 사이 반복과 속도 제어로 기타를 연습하는 웹사이트. 공개 사이트로 만들며 Cloudflare Workers에 정적 파일로 올린다. 이름은 "내 손이 아니라 장비 차이"라는 농담이다.
+유튜브 링크를 받아 마커 사이 반복과 속도 제어로 기타를 연습하는 웹사이트. 공개 사이트로 만들며 GitHub Pages에 정적 파일로 올린다. 저장소도 공개이므로 비밀값과 개인 정보를 커밋하지 않는다. 이름은 "내 손이 아니라 장비 차이"라는 농담이다.
 
 ## 꼭 지킬 것
 
@@ -17,8 +17,8 @@ Node.js 22.12 이상.
 - 실행: `npm run dev`
 - 테스트: `npm test`
 - 합치기 전 검사: `npm run check` (타입 검사, 테스트, 빌드)
-- Workers 환경으로 미리 보기: `npm run preview`
-- 배포: `npm run deploy`
+- 빌드 결과 미리 보기: `npm run preview`
+- 배포: `v`로 시작하는 태그를 올리면 GitHub Actions가 한다. 절차는 `docs/workflow.md`에 있다.
 
 ## 문서
 

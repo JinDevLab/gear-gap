@@ -72,7 +72,7 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
 
   function linkTo(bookmark: Bookmark) {
     const link = document.createElement('a');
-    link.href = `/?v=${bookmark.videoId}`;
+    link.href = `?v=${bookmark.videoId}`;
     link.textContent = bookmark.title || '제목 불러오는 중';
     link.title = link.textContent;
     link.addEventListener('click', (event) => {
