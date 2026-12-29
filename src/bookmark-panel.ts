@@ -147,9 +147,8 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
     const id = videoId;
     deleted = null;
     update((latest) => addBookmark(latest, { videoId: id, title: youtubeTitle }));
-    // 저장하자마자 알아보기 쉬운 이름으로 고칠 수 있게 한다.
-    toggleDrawer(true);
-    startEdit(id);
+    // 좁은 화면에서는 목록이 접혀 있어 저장하지 못했다는 안내가 안 보인다.
+    if (!ui.error.hidden) toggleDrawer(true);
   });
 
   ui.undo.addEventListener('click', () => {
