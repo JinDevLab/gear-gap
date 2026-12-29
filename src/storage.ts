@@ -1,13 +1,15 @@
 import { MAX_RATE, MIN_RATE } from './rate';
-import type { Section } from './section';
+import { markersFromSections, type Marker } from './marker';
 import type { Waveform } from './waveform';
 
 /** 영상 하나의 연습 설정 */
 export interface VideoRecord {
-  sections: Section[];
+  /** 시간 순서 */
+  markers: Marker[];
+  /** 고른 영역의 시작 마커 */
   currentId: string | null;
   loop: boolean;
-  /** 고른 구간이 없을 때 쓰는 속도 */
+  /** 고른 영역이 없을 때 쓰는 속도 */
   rate: number;
 }
 
@@ -44,26 +46,36 @@ function write(store: Store, key: string, value: unknown): boolean {
 
 const isRate = (value: unknown): value is number => typeof value === 'number' && value >= MIN_RATE && value <= MAX_RATE;
 
-function isSection(value: unknown): value is Section {
+function isMarker(value: unknown): value is Marker {
+  if (typeof value !== 'object' || value === null) return false;
+  const { id, time, name, rate } = value as Record<string, unknown>;
+  return typeof id === 'string' && typeof name === 'string' && typeof time === 'number' && time >= 0 && isRate(rate);
+}
+
+interface OldSection {
+  id: string;
+  name: string;
+  start: number;
+  end: number;
+  rate: number;
+}
+
+function isOldSection(value: unknown): value is OldSection {
   if (typeof value !== 'object' || value === null) return false;
   const { id, name, start, end, rate } = value as Record<string, unknown>;
   return (
-    typeof id === 'string' &&
-    typeof name === 'string' &&
-    typeof start === 'number' &&
-    typeof end === 'number' &&
-    start >= 0 &&
-    end > start &&
-    isRate(rate)
+    typeof id === 'string' && typeof name === 'string' && typeof start === 'number' && typeof end === 'number' && start >= 0 && end > start && isRate(rate)
   );
 }
 
 export function loadRecord(store: Store, videoId: string): VideoRecord {
-  const { sections, currentId, loop, rate } = read(store, videoKey(videoId));
-  const valid = Array.isArray(sections) ? sections.filter(isSection) : [];
+  const { markers, sections, currentId, loop, rate } = read(store, videoKey(videoId));
+  const valid = Array.isArray(markers)
+    ? markers.filter(isMarker).sort((a, b) => a.time - b.time)
+    : markersFromSections(Array.isArray(sections) ? sections.filter(isOldSection) : []);
   return {
-    sections: valid,
-    currentId: valid.find((section) => section.id === currentId)?.id ?? null,
+    markers: valid,
+    currentId: valid.find((marker) => marker.id === currentId)?.id ?? null,
     loop: loop !== false,
     rate: isRate(rate) ? rate : 1,
   };

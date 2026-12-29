@@ -1,10 +1,10 @@
 import { MAX_RATE, MIN_RATE, formatRate, stepRate } from './rate';
-import { crossedEnd, markEnd, markStart, moveEnd, moveStart, nextName, rangeFrom, type Section } from './section';
+import { RateSync } from './rate-sync';
+import { addMarker, crossedEnd, markerAfter, markerBefore, moveMarker, regionAt, regionsOf, type Marker, type Region } from './marker';
 import { openScan } from './scan-window';
 import { ticksFor } from './scale';
 import { loadRecord, loadVolume, loadWaveform, safeLocalStorage, saveRecord, saveVolume, waveformKey } from './storage';
 import { canCaptureTab } from './tab-audio';
-import { layoutTags } from './tag-layout';
 import { formatTime } from './time';
 import { coverage, toBars } from './waveform';
 import { State, createPlayer, describeError, type YouTubePlayer } from './youtube-player';
@@ -12,31 +12,30 @@ import { State, createPlayer, describeError, type YouTubePlayer } from './youtub
 const TICK = 50;
 /** 이동 명령을 보낸 직후에는 플레이어가 옛 위치를 알려줄 수 있어 이 시간 동안 끝점 판정을 쉰다. */
 const SEEK_SETTLE = 400;
-const SKIP = 5;
-/** style.css의 .grip 너비와 같다. */
-const GRIP_WIDTH = 18;
+/** 마커를 지나고 이 시간 안에 이전 마커로 가면 하나 더 앞으로 간다. */
+const BACK_MARGIN = 1;
+/** 마커 사이가 이 너비(px)보다 좁으면 번호를 작게 그린다. */
+const TIGHT = 32;
 /** 파형 막대 하나와 사이 틈을 더한 너비 */
 const BAR_WIDTH = 4;
 /** 파형 따는 창이 이 시간 넘게 소식이 없으면 멈춘 것으로 본다. */
 const SCAN_QUIET = 5000;
-
-type Edge = 'start' | 'end';
 
 const root = document.querySelector<HTMLElement>('#practice')!;
 const $ = <T extends Element = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
 
 const ui = {
   video: $('.video'),
-  list: $('.sections'),
-  add: $<HTMLButtonElement>('.add'),
+  list: $('.regions'),
   undo: $<HTMLButtonElement>('.undo'),
+  heading: $('.heading'),
+  number: $('.heading h2'),
   name: $<HTMLInputElement>('.name'),
   status: $('.status'),
   remove: $<HTMLButtonElement>('.remove'),
   seek: $('.seek'),
   range: $('.range'),
-  grips: { start: $<HTMLButtonElement>('.grip.a'), end: $<HTMLButtonElement>('.grip.z') },
-  tags: { start: $('.tag.a'), end: $('.tag.z') },
+  markers: $('.markers'),
   head: $('.head'),
   now: $('.t.cur'),
   labels: $('.labels'),
@@ -44,8 +43,7 @@ const ui = {
   scan: $<HTMLButtonElement>('.scan-open'),
   wave: { outside: $('.wave .outside'), inside: $('.wave .inside') },
   ticks: { outside: $('.ticks .outside'), inside: $('.ticks .inside') },
-  markStart: $<HTMLButtonElement>('.mark-start'),
-  markEnd: $<HTMLButtonElement>('.mark-end'),
+  mark: $<HTMLButtonElement>('.mark'),
   restart: $<HTMLButtonElement>('.restart'),
   play: $<HTMLButtonElement>('.play'),
   loop: $<HTMLButtonElement>('.loop'),
@@ -67,6 +65,7 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   const { signal } = abort;
 
   let player: YouTubePlayer | null = null;
+  let rateSync: RateSync | null = null;
   let ready = false;
   let failed = false;
   let started = false;
@@ -75,15 +74,19 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   let sampledAt = performance.now();
   let settleUntil = 0;
   let volumeTouchedAt = 0;
-  let dragging: Edge | null = null;
-  let deleted: { section: Section; index: number } | null = null;
+  /** 끌고 있는 마커, 또는 막대를 훑는 중이면 'head' */
+  let dragging: string | null = null;
+  /** 마지막으로 고른 마커. 지우기 버튼이 가리킨다. */
+  let activeId: string | null = record.currentId;
+  let deleted: Marker | null = null;
+  const badges = new Map<string, HTMLButtonElement>();
   let saveFailed = false;
   const repeats = new Map<string, number>();
 
-  const current = () => record.sections.find((section) => section.id === record.currentId) ?? null;
+  const current = () => regionsOf(record.markers).find((region) => region.id === record.currentId) ?? null;
   const rate = () => current()?.rate ?? record.rate;
   const usable = () => ready && duration > 0;
-  // 저장된 구간이 있으면 재생 위치도 그 시작점에서 기다린다.
+  // 고른 영역이 있으면 재생 위치도 그 시작점에서 기다린다.
   let time = record.loop ? (current()?.start ?? 0) : 0;
 
   function save() {
@@ -108,18 +111,23 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
       player.pauseVideo();
       return;
     }
-    const section = current();
-    if (section && record.loop && (!started || state === State.ENDED)) seek(section.start);
+    const region = current();
+    if (region && record.loop && (!started || state === State.ENDED)) seek(region.start);
     player.playVideo();
   }
 
-  function setRate(next: number) {
-    const section = current();
-    if (section) section.rate = next;
+  /** 속도는 고른 영역에, 없으면 영상 전체에 기억한다. */
+  function rememberRate(next: number) {
+    const marker = record.markers.find(({ id }) => id === current()?.id);
+    if (marker) marker.rate = next;
     else record.rate = next;
     save();
-    player?.setPlaybackRate(next);
     renderAll();
+  }
+
+  function setRate(next: number) {
+    rateSync?.apply(next, performance.now());
+    rememberRate(next);
   }
 
   function applyVolume() {
@@ -133,69 +141,77 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     renderVolume();
   }
 
-  // ---------- 구간 ----------
+  // ---------- 마커 ----------
 
-  function addSection(range: Pick<Section, 'start' | 'end'>) {
-    const section: Section = { id: crypto.randomUUID(), name: nextName(record.sections), rate: rate(), ...range };
-    record.sections.push(section);
-    record.currentId = section.id;
-    deleted = null;
+  /** 그 위치로 가면서 거기가 속한 영역을 고른다. 마커 바깥이면 반복 없이 쭉 재생한다. */
+  function jump(to: number) {
+    const region = regionAt(record.markers, to);
+    record.currentId = region?.id ?? null;
+    activeId = record.currentId ?? activeId;
+    save();
+    if (player?.getPlaybackRate() !== rate()) rateSync?.apply(rate(), performance.now());
+    seek(to);
+    renderAll();
   }
 
-  function mark(edge: Edge) {
+  function mark() {
     if (!usable()) return;
-    const section = current();
-    const range = edge === 'start' ? markStart(section, time, duration) : markEnd(section, time, duration);
-    if (section) {
-      Object.assign(section, range);
-      repeats.delete(section.id);
-    } else {
-      addSection(range);
+    const marker: Marker = { id: crypto.randomUUID(), time, name: '', rate: rate() };
+    const added = addMarker(record.markers, marker);
+    if (!added) return;
+    record.markers = added;
+    activeId = marker.id;
+    deleted = null;
+    save();
+    renderAll();
+    stayInRegion();
+  }
+
+  /** 마커가 바뀌어 재생 위치가 고른 영역의 끝을 넘어섰으면 영역 처음으로 돌아간다. */
+  function stayInRegion() {
+    const region = current();
+    if (region && started && record.loop && (time >= region.end || time < region.start)) seek(region.start);
+  }
+
+  function step(direction: 1 | -1) {
+    if (!usable()) return;
+    const margin = state === State.PLAYING ? BACK_MARGIN * rate() : 0;
+    const marker = direction > 0 ? markerAfter(record.markers, time) : markerBefore(record.markers, time, margin);
+    if (marker) {
+      activeId = marker.id;
+      jump(marker.time);
+    } else if (direction < 0) {
+      jump(0);
     }
-    save();
-    renderAll();
-    if (edge === 'end' && record.loop) seek(range.start);
   }
 
-  function moveEdge(edge: Edge, to: number) {
-    const section = current();
-    if (!section || !usable()) return;
-    Object.assign(section, edge === 'start' ? moveStart(section, to) : moveEnd(section, to, duration));
-    renderAll();
-  }
-
-  function select(section: Section) {
-    record.currentId = section.id;
-    save();
-    player?.setPlaybackRate(section.rate);
-    renderAll();
-    seek(section.start);
-  }
-
-  function removeCurrent() {
-    const index = record.sections.findIndex((section) => section.id === record.currentId);
-    const [section] = index < 0 ? [] : record.sections.splice(index, 1);
-    if (!section) return;
-    deleted = { section, index };
-    record.currentId = null;
-    record.rate = section.rate;
+  function removeMarker() {
+    const marker = record.markers.find(({ id }) => id === activeId);
+    if (!marker) return;
+    if (record.currentId === marker.id) record.rate = rate();
+    record.markers = record.markers.filter((other) => other !== marker);
+    if (!current()) record.currentId = null;
+    deleted = marker;
+    activeId = null;
     save();
     renderAll();
   }
 
   function undoRemove() {
-    if (!deleted) return;
-    record.sections.splice(deleted.index, 0, deleted.section);
-    record.currentId = deleted.section.id;
+    const restored = deleted && addMarker(record.markers, deleted);
+    if (restored) {
+      record.markers = restored;
+      activeId = deleted!.id;
+    }
     deleted = null;
     save();
-    player?.setPlaybackRate(rate());
     renderAll();
+    stayInRegion();
   }
 
-  function repeat(section: Section) {
-    repeats.set(section.id, (repeats.get(section.id) ?? 0) + 1);
-    seek(section.start);
+  function repeat(region: Region) {
+    repeats.set(region.id, (repeats.get(region.id) ?? 0) + 1);
+    seek(region.start);
     renderStatus();
   }
 
@@ -220,6 +236,8 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
         renderVolume();
       }
     }
+    const refused = state === State.PLAYING ? rateSync?.check(now) : null;
+    if (refused) rememberRate(refused);
     if (now < settleUntil || !started) return;
 
     const previous = time;
@@ -227,12 +245,12 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     time = player.getCurrentTime();
     sampledAt = now;
 
-    const section = current();
+    const region = current();
     if (
-      section && record.loop && !dragging && state === State.PLAYING &&
-      crossedEnd({ previous, current: time, end: section.end, elapsed, rate: rate() })
+      region && record.loop && !dragging && state === State.PLAYING &&
+      crossedEnd({ previous, current: time, end: region.end, elapsed, rate: rate() })
     ) {
-      repeat(section);
+      repeat(region);
       return;
     }
     if (time !== previous) renderTime();
@@ -241,15 +259,15 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   function onStateChange(next: number) {
     state = next;
     if (next === State.PLAYING && !started) {
-      // 유튜브 화면의 재생 버튼으로 시작한 경우다. 저장된 구간이 있으면 거기서 시작한다.
+      // 유튜브 화면의 재생 버튼으로 시작한 경우다. 고른 영역이 있으면 거기서 시작한다.
       started = true;
-      const section = current();
-      if (section && record.loop) seek(section.start);
+      const region = current();
+      if (region && record.loop) seek(region.start);
     }
-    if (next === State.PLAYING && player && player.getPlaybackRate() !== rate()) player.setPlaybackRate(rate());
+    if (next === State.PLAYING && player?.getPlaybackRate() !== rate()) rateSync?.apply(rate(), performance.now());
     if (next === State.ENDED && record.loop) {
-      const section = current();
-      if (section && section.end >= duration - 1) repeat(section);
+      const region = current();
+      if (region && region.end >= duration - 1) repeat(region);
     }
     const title = player?.getVideoData?.()?.title;
     if (title) onTitle(title);
@@ -258,12 +276,8 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
 
   /** 유튜브 화면 안의 설정에서 속도를 바꾸면 따라간다. */
   function onRateChange(next: number) {
-    if (state !== State.PLAYING || next === rate()) return;
-    const section = current();
-    if (section) section.rate = next;
-    else record.rate = next;
-    save();
-    renderAll();
+    const changed = state === State.PLAYING ? rateSync?.changed(next) : null;
+    if (changed) rememberRate(changed);
   }
 
   function fail(message: string) {
@@ -291,96 +305,109 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     ui.speed.textContent = formatRate(rate());
     ui.slower.disabled = !ready || rate() <= MIN_RATE;
     ui.faster.disabled = !ready || rate() >= MAX_RATE;
-    for (const button of [ui.add, ui.markStart, ui.markEnd]) button.disabled = !usable();
+    ui.mark.disabled = !usable();
     ui.loop.setAttribute('aria-pressed', String(record.loop));
     ui.undo.hidden = !deleted;
     renderScan();
   }
 
+  const title = (region: Region) => `${region.number}~${region.number + 1}`;
+
   function renderList() {
-    const focusedId = (document.activeElement as HTMLElement | null)?.dataset.section;
+    const focusedId = (document.activeElement as HTMLElement | null)?.dataset.region;
     ui.list.replaceChildren(
-      ...record.sections.map((section) => {
+      ...regionsOf(record.markers).map((region) => {
         const item = document.createElement('li');
         const button = document.createElement('button');
         const label = document.createElement('span');
         const name = document.createElement('b');
         const range = document.createElement('small');
         const speed = document.createElement('em');
-        name.textContent = section.name;
-        range.textContent = `${formatTime(section.start)} – ${formatTime(section.end)}`;
-        speed.textContent = formatRate(section.rate);
+        name.textContent = `${title(region)} ${region.name}`.trim();
+        range.textContent = `${formatTime(region.start)} – ${formatTime(region.end)}`;
+        speed.textContent = formatRate(region.rate);
         label.append(name, range);
         button.append(label, speed);
-        button.dataset.section = section.id;
-        if (section.id === record.currentId) button.setAttribute('aria-current', 'true');
-        button.addEventListener('click', () => select(section));
+        button.dataset.region = region.id;
+        if (region.id === record.currentId) button.setAttribute('aria-current', 'true');
+        button.addEventListener('click', () => jump(region.start));
         item.append(button);
         return item;
       }),
     );
-    if (focusedId) ui.list.querySelector<HTMLElement>(`[data-section="${CSS.escape(focusedId)}"]`)?.focus();
+    if (focusedId) ui.list.querySelector<HTMLElement>(`[data-region="${CSS.escape(focusedId)}"]`)?.focus();
   }
 
   function renderStatus() {
-    const section = current();
-    ui.name.hidden = !section;
-    ui.remove.hidden = !section;
-    if (section && document.activeElement !== ui.name) ui.name.value = section.name;
+    const region = current();
+    ui.heading.hidden = !region;
+    if (region) {
+      ui.number.textContent = title(region);
+      if (document.activeElement !== ui.name) ui.name.value = region.name;
+    }
+    const active = record.markers.findIndex(({ id }) => id === activeId);
+    ui.remove.hidden = active < 0;
+    ui.remove.textContent = `마커 ${active + 1} 지우기`;
+
+    const count = record.markers.length;
     if (failed) ui.status.textContent = '';
-    else if (saveFailed) ui.status.textContent = '브라우저가 저장을 막아서 이 구간은 창을 닫으면 사라져';
-    else if (!section) ui.status.textContent = '연습할 곳에서 시작점과 끝점을 찍어줘';
-    else ui.status.textContent = record.loop ? `${(repeats.get(section.id) ?? 0) + 1}번째 반복` : '반복 꺼짐';
+    else if (saveFailed) ui.status.textContent = '브라우저가 저장을 막아서 마커는 창을 닫으면 사라져';
+    else if (region) ui.status.textContent = record.loop ? `${(repeats.get(region.id) ?? 0) + 1}번째 반복` : '반복 꺼짐';
+    else if (count === 0) ui.status.textContent = '연습할 곳마다 마커를 찍어줘';
+    else if (count === 1) ui.status.textContent = '마커를 하나 더 찍으면 그 사이를 반복할 수 있어';
+    else ui.status.textContent = '반복할 영역을 막대나 목록에서 골라줘';
   }
 
   function renderSeek() {
-    const section = current();
-    const visible = section !== null && duration > 0;
-    ui.seek.classList.toggle('has-range', visible);
-    renderScale(section);
-    if (!section || !visible) return;
-
-    const left = Math.min(section.start / duration, 1);
-    const right = Math.min(section.end / duration, 1);
-    ui.range.style.left = `${left * 100}%`;
-    ui.range.style.width = `${(right - left) * 100}%`;
-
-    for (const edge of ['start', 'end'] as const) {
-      const grip = ui.grips[edge];
-      // 0.1초씩 옮기는 동안에는 바뀌는 게 보이도록 소수 첫째 자리까지 적는다.
-      const precise = dragging === edge || document.activeElement === grip;
-      ui.tags[edge].textContent = `${edge === 'start' ? '시작' : '끝'} ${formatTime(section[edge], precise)}`;
-      grip.setAttribute('aria-valuemin', '0');
-      grip.setAttribute('aria-valuemax', duration.toFixed(1));
-      grip.setAttribute('aria-valuenow', section[edge].toFixed(1));
-      grip.setAttribute('aria-valuetext', formatTime(section[edge], true));
+    const region = current();
+    ui.range.hidden = !region || duration <= 0;
+    if (region && duration > 0) {
+      ui.range.style.left = `${(region.start / duration) * 100}%`;
+      ui.range.style.width = `${((region.end - region.start) / duration) * 100}%`;
     }
-    const width = ui.seek.clientWidth;
-    const tags = layoutTags({
-      startX: left * width,
-      endX: right * width,
-      startWidth: ui.tags.start.offsetWidth,
-      endWidth: ui.tags.end.offsetWidth,
-      min: 0,
-      max: width,
-      gap: 10,
-    });
-    ui.tags.start.style.left = `${tags.start}px`;
-    ui.tags.end.style.left = `${tags.end}px`;
+    renderMarkers();
+    renderScale(region);
   }
 
-  /** 눈금과 저장한 다른 구간을 그려 막대에서 어디쯤인지 알아보게 한다. */
-  function renderScale(section: Section | null) {
+  /** 끄는 도중에 요소가 바뀌면 끌기가 끊기므로 마커마다 요소를 계속 쓴다. */
+  function renderMarkers() {
+    const shown = duration > 0 ? record.markers.filter((marker) => marker.time <= duration) : [];
+    for (const [id, badge] of badges) {
+      if (shown.some((marker) => marker.id === id)) continue;
+      badge.remove();
+      badges.delete(id);
+    }
+    shown.forEach((marker, index) => {
+      let badge = badges.get(marker.id);
+      if (!badge) {
+        badge = createBadge(marker.id);
+        badges.set(marker.id, badge);
+        // 나중에 넣은 마커도 Tab 키로 번호 순서대로 오가게 한다.
+        ui.markers.insertBefore(badge, badges.get(shown[index + 1]?.id ?? '') ?? null);
+      }
+      const precise = dragging === marker.id || badge.matches(':focus-visible');
+      badge.textContent = precise ? `${index + 1} ${formatTime(marker.time, true)}` : String(index + 1);
+      badge.style.left = `${(marker.time / duration) * 100}%`;
+      badge.classList.toggle('active', marker.id === activeId);
+      // 이웃 번호와 겹치면 작게 그린다.
+      const nearest = Math.min(...[shown[index - 1], shown[index + 1]].map((other) => (other ? Math.abs(other.time - marker.time) : Infinity)));
+      badge.classList.toggle('tight', (nearest / duration) * ui.seek.clientWidth < TIGHT);
+      badge.setAttribute('aria-label', `마커 ${index + 1}, ${formatTime(marker.time, true)}`);
+    });
+  }
+
+  /** 눈금과 다른 영역을 그려 막대에서 어디쯤인지 알아보게 한다. */
+  function renderScale(region: Region | null) {
     const width = ui.seek.clientWidth;
     const height = ui.seek.clientHeight;
-    renderWave(section, width, height);
+    renderWave(region, width, height);
     const lines = { inside: '', outside: '' };
     const labels = duration > 0 ? [label(0, 'first')] : [];
     for (const tick of ticksFor(duration, width)) {
       // 파형이 있으면 작은 눈금은 파형과 섞여 보이므로 뺀다.
       if (wave && !tick.labeled) continue;
       const x = Math.round((tick.time / duration) * width) + 0.5;
-      const inside = section !== null && tick.time > section.start && tick.time < section.end;
+      const inside = region !== null && tick.time > region.start && tick.time < region.end;
       lines[inside ? 'inside' : 'outside'] += `M${x} ${height}v${wave ? -6 : tick.labeled ? -16 : -7}`;
       if (tick.labeled) labels.push(label(tick.time, ''));
     }
@@ -390,30 +417,26 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     ui.labels.replaceChildren(...labels);
 
     ui.blocks.replaceChildren(
-      ...record.sections
-        .filter((other) => other !== section && duration > 0 && other.start < duration)
+      ...regionsOf(record.markers)
+        .filter((other) => other.id !== region?.id && duration > 0 && other.start < duration)
         .map((other) => {
           const block = document.createElement('span');
           const share = (Math.min(other.end, duration) - other.start) / duration;
           block.style.left = `${(other.start / duration) * 100}%`;
           block.style.width = `${share * 100}%`;
-          // 바로 앞이 지금 구간이면 끝 손잡이에 가리는 만큼 이름을 민다.
-          const covered = section ? ((section.end - other.start) / duration) * width + GRIP_WIDTH : 0;
-          const indent = covered > 0 && other.start >= section!.start ? covered : 0;
-          block.style.paddingLeft = `${indent + 8}px`;
-          if (share * width - indent > 40) block.textContent = other.name;
+          if (share * width > 40) block.textContent = other.name;
           return block;
         }),
     );
   }
 
-  function renderWave(section: Section | null, width: number, height: number) {
+  function renderWave(region: Region | null, width: number, height: number) {
     const lines = { inside: '', outside: '' };
     const bars = wave && duration > 0 ? toBars(wave, Math.floor(width / BAR_WIDTH)) : [];
     bars.forEach((level, index) => {
       if (level === null) return;
       const at = ((index + 0.5) / bars.length) * duration;
-      const inside = section !== null && at >= section.start && at < section.end;
+      const inside = region !== null && at >= region.start && at < region.end;
       const size = Math.max(2, level * (height - 10));
       lines[inside ? 'inside' : 'outside'] += `M${index * BAR_WIDTH + BAR_WIDTH / 2} ${(height - size) / 2}v${size}`;
     });
@@ -500,20 +523,13 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   on(ui.play, 'click', togglePlay);
   on(ui.restart, 'click', restart);
   on(ui.loop, 'click', toggleLoop);
-  on(ui.markStart, 'click', () => mark('start'));
-  on(ui.markEnd, 'click', () => mark('end'));
+  on(ui.mark, 'click', mark);
   on(ui.slower, 'click', () => setRate(stepRate(rate(), -1)));
   on(ui.faster, 'click', () => setRate(stepRate(rate(), 1)));
   on(ui.mute, 'click', toggleMute);
   on(ui.volume, 'input', () => {
     Object.assign(volume, { level: ui.volume.valueAsNumber, muted: false });
     applyVolume();
-  });
-  on(ui.add, 'click', () => {
-    if (!usable()) return;
-    addSection(rangeFrom(time, duration));
-    save();
-    renderAll();
   });
   on(ui.scan, 'click', () => openScan(videoId));
   // 파형 따는 창이 저장할 때마다 받아서 막대를 채운다.
@@ -536,83 +552,105 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     { signal },
   );
   on(ui.undo, 'click', undoRemove);
-  on(ui.remove, 'click', removeCurrent);
+  on(ui.remove, 'click', removeMarker);
 
   on(ui.name, 'change', () => {
-    const section = current();
-    const name = ui.name.value.trim();
-    if (section && name) {
-      section.name = name;
-      save();
-    }
-    ui.name.value = section?.name ?? '';
-    renderList();
+    const marker = record.markers.find(({ id }) => id === record.currentId);
+    if (!marker) return;
+    marker.name = ui.name.value.trim();
+    ui.name.value = marker.name;
+    save();
+    renderAll();
   });
   on(ui.name, 'keydown', (event) => {
     if (event.key === 'Enter' && !event.isComposing) ui.name.blur();
   });
 
   on(ui.seek, 'pointerdown', (event) => {
-    if (event.button !== 0 || !usable() || (event.target as Element).closest('.grip')) return;
+    if (event.button !== 0 || !usable() || (event.target as Element).closest('.marker')) return;
     ui.seek.setPointerCapture(event.pointerId);
+    dragging = 'head';
     seek(timeAt(event.clientX));
   });
   on(ui.seek, 'pointermove', (event) => {
-    if (ui.seek.hasPointerCapture(event.pointerId)) seek(timeAt(event.clientX));
+    if (dragging === 'head') seek(timeAt(event.clientX));
+  });
+  on(ui.seek, 'lostpointercapture', () => {
+    if (dragging !== 'head') return;
+    dragging = null;
+    jump(time);
   });
 
-  for (const edge of ['start', 'end'] as const) {
-    const grip = ui.grips[edge];
+  function createBadge(id: string) {
+    const badge = document.createElement('button');
+    badge.className = 'marker';
+    badge.title = '누르면 이동, 끌면 옮기기';
     let offset = 0;
-    on(grip, 'pointerdown', (event) => {
-      const section = current();
-      if (event.button !== 0 || !section) return;
-      grip.setPointerCapture(event.pointerId);
-      // 손잡이의 어디를 잡든 구간이 튀지 않게 잡은 위치와의 차이를 기억한다.
-      offset = section[edge] - timeAt(event.clientX);
-      dragging = edge;
-      renderSeek();
+    let startX = 0;
+    let moved = false;
+    const markerTime = () => record.markers.find((marker) => marker.id === id)?.time ?? 0;
+    const move = (to: number) => {
+      record.markers = moveMarker(record.markers, id, to, duration);
+      renderAll();
+    };
+    on(badge, 'pointerdown', (event) => {
+      if (event.button !== 0) return;
+      badge.setPointerCapture(event.pointerId);
+      // 어디를 잡든 마커가 튀지 않게 잡은 위치와의 차이를 기억한다.
+      offset = markerTime() - timeAt(event.clientX);
+      startX = event.clientX;
+      moved = false;
+      dragging = id;
     });
-    on(grip, 'pointermove', (event) => {
-      if (dragging === edge) moveEdge(edge, timeAt(event.clientX) + offset);
+    on(badge, 'pointermove', (event) => {
+      if (dragging !== id) return;
+      // 누르기만 했는데 손이 조금 떨려 옮겨지지 않게 한다.
+      moved ||= Math.abs(event.clientX - startX) > 3;
+      if (moved) move(timeAt(event.clientX) + offset);
     });
-    on(grip, 'lostpointercapture', () => {
-      if (dragging !== edge) return;
+    on(badge, 'lostpointercapture', () => {
+      if (dragging !== id) return;
       dragging = null;
-      finishMove(edge);
+      activeId = id;
+      if (moved) finishMove(id);
+      else jump(markerTime());
     });
-    on(grip, 'keydown', (event) => {
-      const section = current();
+    on(badge, 'keydown', (event) => {
       const direction = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
-      if (!section || direction === 0) return;
+      if (event.key === 'Enter') jump(markerTime());
+      else if (event.key === 'Delete') {
+        activeId = id;
+        removeMarker();
+      } else if (direction !== 0 && event.shiftKey) {
+        activeId = id;
+        move(markerTime() + direction * 0.1);
+        finishMove(id);
+      } else return;
       event.preventDefault();
       event.stopPropagation();
-      moveEdge(edge, section[edge] + direction * (event.shiftKey ? 1 : 0.1));
-      finishMove(edge);
     });
-    on(grip, 'focus', renderSeek);
-    on(grip, 'blur', renderSeek);
+    on(badge, 'focus', renderMarkers);
+    on(badge, 'blur', renderMarkers);
+    return badge;
   }
 
-  /** 시작점을 옮겼으면 새 시작점부터 들려주고, 끝점은 재생 위치가 구간 밖으로 밀려났을 때만 돌아간다. */
-  function finishMove(edge: Edge) {
-    const section = current();
-    if (!section) return;
+  /** 고른 영역의 시작 마커를 옮겼으면 새 위치부터 들려준다. */
+  function finishMove(id: string) {
     save();
     renderAll();
-    if (started && record.loop && (edge === 'start' || time >= section.end)) seek(section.start);
+    if (started && record.loop && record.currentId === id) seek(current()?.start ?? time);
+    else stayInRegion();
   }
 
   const shortcuts: Record<string, () => void> = {
     Space: togglePlay,
-    KeyA: () => mark('start'),
-    KeyB: () => mark('end'),
+    KeyM: mark,
     KeyL: toggleLoop,
-    KeyM: toggleMute,
-    ArrowLeft: () => seek(time - SKIP),
-    ArrowRight: () => seek(time + SKIP),
-    Minus: () => ready && setRate(stepRate(rate(), -1)),
-    Equal: () => ready && setRate(stepRate(rate(), 1)),
+    KeyS: toggleMute,
+    ArrowLeft: () => step(-1),
+    ArrowRight: () => step(1),
+    ArrowDown: () => ready && setRate(stepRate(rate(), -1)),
+    ArrowUp: () => ready && setRate(stepRate(rate(), 1)),
   };
   document.addEventListener(
     'keydown',
@@ -620,8 +658,8 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
       const target = event.target as Element;
       const action = shortcuts[event.code];
       if (!action || event.ctrlKey || event.metaKey || event.altKey || target.closest('input')) return;
-      if (event.code === 'Space' && target.closest('button:not(.grip), a')) return;
-      if (event.repeat && !['ArrowLeft', 'ArrowRight', 'Minus', 'Equal'].includes(event.code)) return;
+      if (event.code === 'Space' && target.closest('button:not(.marker), a')) return;
+      if (event.repeat && !['ArrowUp', 'ArrowDown'].includes(event.code)) return;
       event.preventDefault();
       action();
     },
@@ -630,8 +668,9 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
 
   // 마우스로 누른 버튼에 초점이 남으면 스페이스바가 재생 대신 그 버튼을 또 누른다. 키보드로 누른 경우(detail이 0)는 초점을 지킨다.
   on(root, 'click', (event) => {
-    const button = (event.target as Element).closest<HTMLButtonElement>('button:not(.grip)');
-    if (event.detail > 0) button?.blur();
+    // 누르는 사이 목록이 다시 그려져 초점이 새 버튼으로 옮겨 갔을 수 있어 지금 초점을 본다.
+    const focused = document.activeElement;
+    if (event.detail > 0 && focused instanceof HTMLButtonElement && !focused.matches('.marker')) focused.blur();
   });
   on(ui.volume, 'pointerup', () => ui.volume.blur());
 
@@ -652,7 +691,8 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     onReady() {
       if (signal.aborted || !player) return;
       ready = true;
-      player.setPlaybackRate(rate());
+      rateSync = new RateSync(player);
+      rateSync.apply(rate(), performance.now());
       applyVolume();
       onStateChange(state);
       tick();

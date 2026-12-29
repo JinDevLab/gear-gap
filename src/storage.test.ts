@@ -6,13 +6,13 @@ function fakeStore() {
   return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
 }
 
-const section = { id: 'a', name: '솔로', start: 70, end: 94, rate: 0.85 };
-const empty = { sections: [], currentId: null, loop: true, rate: 1 };
+const marker = { id: 'a', name: '솔로', time: 70, rate: 0.85 };
+const empty = { markers: [], currentId: null, loop: true, rate: 1 };
 
 test('다른 영상을 저장해도 영상마다 설정이 그대로 남는다', () => {
   const store = fakeStore();
-  const first = { sections: [section], currentId: 'a', loop: false, rate: 0.9 };
-  const second = { sections: [{ ...section, id: 'b', start: 5, end: 9 }], currentId: 'b', loop: true, rate: 1 };
+  const first = { markers: [marker, { ...marker, id: 'z', time: 94 }], currentId: 'a', loop: false, rate: 0.9 };
+  const second = { markers: [{ ...marker, id: 'b', time: 5 }], currentId: 'b', loop: true, rate: 1 };
   expect(saveRecord(store, 'video1', first)).toBe(true);
   expect(saveRecord(store, 'video2', second)).toBe(true);
   expect(loadRecord(store, 'video1')).toEqual(first);
@@ -20,12 +20,20 @@ test('다른 영상을 저장해도 영상마다 설정이 그대로 남는다',
   expect(loadRecord(store, 'video3')).toEqual(empty);
 });
 
-test('깨진 기록은 건너뛰고 쓸 수 있는 구간만 살린다', () => {
+test('깨진 기록은 건너뛰고 쓸 수 있는 마커만 시간 순서로 살린다', () => {
   const store = fakeStore();
   store.setItem('gear-gap:video:v', '{깨짐');
   expect(loadRecord(store, 'v')).toEqual(empty);
-  store.setItem('gear-gap:video:v', JSON.stringify({ sections: [section, { ...section, id: 'b', end: 10 }, null], currentId: 'b', rate: 9 }));
-  expect(loadRecord(store, 'v')).toEqual({ ...empty, sections: [section] });
+  store.setItem('gear-gap:video:v', JSON.stringify({ markers: [marker, { ...marker, id: 'b', time: -1 }, null, { ...marker, id: 'c', time: 3 }], currentId: 'b', rate: 9 }));
+  expect(loadRecord(store, 'v')).toEqual({ ...empty, markers: [{ ...marker, id: 'c', time: 3 }, marker] });
+});
+
+test('구간 방식으로 저장한 예전 기록을 마커로 읽는다', () => {
+  const store = fakeStore();
+  store.setItem('gear-gap:video:v', JSON.stringify({ sections: [{ id: 'a', name: '솔로', start: 70, end: 94, rate: 0.85 }], currentId: 'a', loop: true, rate: 1 }));
+  const record = loadRecord(store, 'v');
+  expect(record.currentId).toBe('a');
+  expect(record.markers).toMatchObject([marker, { time: 94 }]);
 });
 
 test('음량을 기억한다', () => {
