@@ -735,6 +735,9 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     resize.disconnect();
     player?.destroy();
     ui.video.replaceChildren();
+    // 화면 요소는 다음 곡이 이어 쓰므로 이 곡이 넣은 마커와 열린 메뉴를 치운다.
+    ui.markers.replaceChildren();
+    ui.menu.hidden = true;
   };
 }
 
