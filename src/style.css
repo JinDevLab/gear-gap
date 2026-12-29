@@ -89,7 +89,6 @@ body.practicing { background: var(--deep); }
 #practice .list [aria-current] { background: rgb(159 201 211 / .15); }
 .list [aria-current] b { color: #fff; }
 .list b { font-weight: 500; }
-#practice .list .undo { color: var(--body); }
 
 .deck { padding-top: 26px; }
 .now { display: flex; align-items: center; gap: 14px; min-height: 44px; }
@@ -112,6 +111,11 @@ body.practicing { background: var(--deep); }
 #practice .marker:is(.active, :hover) { z-index: 2; background: var(--guard); color: var(--deep); }
 .marker:is(.active, :hover)::after { background: var(--guard); }
 #practice .marker.tight { min-width: 16px; padding: 0 2px; border-radius: 4px; font-size: 12px; }
+/* 막대 위에 겹쳐 열어 유튜브 플레이어를 가리지 않는다 */
+.marker-menu { position: absolute; top: 4px; z-index: 4; padding: 4px; border-radius: 10px; background: var(--guard); box-shadow: 0 4px 16px rgb(0 0 0 / .4); cursor: default; }
+#practice .marker-menu button { min-height: 36px; padding: 0 14px; border-radius: 7px; color: #a3261a; font-weight: 500; white-space: nowrap; }
+#practice .marker-menu button:hover { background: rgb(163 38 26 / .12); }
+#practice .marker-menu button:focus-visible { outline-color: #a3261a; outline-offset: -2px; }
 /* 손가락으로 잡기 쉽게 누르는 범위만 넓힌다 */
 .marker::before { content: ""; position: absolute; inset: -10px -6px -4px; }
 .blocks { z-index: 1; position: absolute; inset: 0; overflow: hidden; border-radius: 8px; pointer-events: none; }

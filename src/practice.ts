@@ -27,7 +27,8 @@ const $ = <T extends Element = HTMLElement>(selector: string) => root.querySelec
 const ui = {
   video: $('.video'),
   list: $('.regions'),
-  undo: $<HTMLButtonElement>('.undo'),
+  menu: $('.marker-menu'),
+  menuRemove: $<HTMLButtonElement>('.marker-menu button'),
   heading: $('.heading'),
   number: $('.heading h2'),
   name: $<HTMLInputElement>('.name'),
@@ -78,7 +79,8 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   let dragging: string | null = null;
   /** 마지막으로 고른 마커. 지우기 버튼이 가리킨다. */
   let activeId: string | null = record.currentId;
-  let deleted: Marker | null = null;
+  /** 우클릭 메뉴가 가리키는 마커 */
+  let menuId: string | null = null;
   const badges = new Map<string, HTMLButtonElement>();
   let saveFailed = false;
   const repeats = new Map<string, number>();
@@ -157,7 +159,6 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     if (!added) return;
     record.markers = added;
     activeId = marker.id;
-    deleted = null;
     save();
     renderAll();
     stayInRegion();
@@ -186,23 +187,10 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     if (!marker) return;
     record.markers = record.markers.filter((other) => other !== marker);
     if (!current()) record.currentId = null;
-    deleted = marker;
     if (activeId === id) activeId = null;
     if (dragging === id) dragging = null;
     save();
     renderAll();
-  }
-
-  function undoRemove() {
-    const restored = deleted && addMarker(record.markers, deleted);
-    if (restored) {
-      record.markers = restored;
-      activeId = deleted!.id;
-    }
-    deleted = null;
-    save();
-    renderAll();
-    stayInRegion();
   }
 
   function repeat(region: Region) {
@@ -303,7 +291,6 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     ui.faster.disabled = !ready || record.rate >= MAX_RATE;
     ui.mark.disabled = !usable();
     ui.loop.setAttribute('aria-pressed', String(record.loop));
-    ui.undo.hidden = !deleted;
     renderScan();
   }
 
@@ -546,7 +533,6 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     },
     { signal },
   );
-  on(ui.undo, 'click', undoRemove);
   on(ui.remove, 'click', () => removeMarker(activeId));
 
   on(ui.name, 'change', () => {
@@ -562,7 +548,7 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   });
 
   on(ui.seek, 'pointerdown', (event) => {
-    if (event.button !== 0 || !usable() || (event.target as Element).closest('.marker')) return;
+    if (event.button !== 0 || !usable() || (event.target as Element).closest('.marker, .marker-menu')) return;
     ui.seek.setPointerCapture(event.pointerId);
     dragging = 'head';
     seek(timeAt(event.clientX));
@@ -576,10 +562,43 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     jump(time);
   });
 
+  /** 메뉴는 번호 아래, 막대 위에 연다. 위쪽에 열면 유튜브 플레이어를 가린다. */
+  function openMenu(id: string) {
+    const index = record.markers.findIndex((marker) => marker.id === id);
+    if (index < 0) return;
+    menuId = id;
+    ui.menuRemove.textContent = `마커 ${index + 1} 지우기`;
+    ui.menu.hidden = false;
+    const x = (record.markers[index]!.time / duration) * ui.seek.clientWidth;
+    ui.menu.style.left = `${Math.max(0, Math.min(x, ui.seek.clientWidth - ui.menu.offsetWidth))}px`;
+    ui.menuRemove.focus();
+  }
+
+  function closeMenu() {
+    if (!menuId) return;
+    menuId = null;
+    ui.menu.hidden = true;
+  }
+
+  on(ui.menuRemove, 'click', () => {
+    const id = menuId;
+    closeMenu();
+    removeMarker(id);
+  });
+  on(ui.menu, 'contextmenu', (event) => event.preventDefault());
+  on(ui.menu, 'keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const badge = menuId ? badges.get(menuId) : null;
+    closeMenu();
+    badge?.focus();
+  });
+  // 메뉴 밖을 누르거나 다른 곳으로 초점이 가면 닫는다. 유튜브 화면을 눌러도 초점이 옮겨 가서 닫힌다.
+  on(ui.menu, 'focusout', closeMenu);
+
   function createBadge(id: string) {
     const badge = document.createElement('button');
     badge.className = 'marker';
-    badge.title = '누르면 이동, 끌면 옮기기, 우클릭하면 지우기';
+    badge.title = '누르면 이동, 끌면 옮기기, 우클릭하면 메뉴';
     let offset = 0;
     let startX = 0;
     let moved = false;
@@ -613,7 +632,9 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     on(badge, 'contextmenu', (event) => {
       event.preventDefault();
       // 휴대폰에서 끌다가 오래 눌러도 이 이벤트가 온다.
-      if (dragging !== id || !moved) removeMarker(id);
+      if (dragging === id && moved) return;
+      dragging = null;
+      openMenu(id);
     });
     on(badge, 'keydown', (event) => {
       const direction = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
