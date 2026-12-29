@@ -1,0 +1,78 @@
+import { MAX_RATE, MIN_RATE } from './rate';
+import type { Section } from './section';
+
+/** 영상 하나의 연습 설정 */
+export interface VideoRecord {
+  sections: Section[];
+  currentId: string | null;
+  loop: boolean;
+  /** 고른 구간이 없을 때 쓰는 속도 */
+  rate: number;
+}
+
+export interface Volume {
+  /** 0~100 */
+  level: number;
+  muted: boolean;
+}
+
+type Store = Pick<Storage, 'getItem' | 'setItem'>;
+
+const VOLUME_KEY = 'gear-gap:volume';
+const videoKey = (videoId: string) => `gear-gap:video:${videoId}`;
+
+function read(store: Store, key: string): Record<string, unknown> {
+  try {
+    const data: unknown = JSON.parse(store.getItem(key) ?? 'null');
+    return typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** 저장 공간이 막혔거나 가득 차면 false를 돌려준다. */
+function write(store: Store, key: string, value: unknown): boolean {
+  try {
+    store.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const isRate = (value: unknown): value is number => typeof value === 'number' && value >= MIN_RATE && value <= MAX_RATE;
+
+function isSection(value: unknown): value is Section {
+  if (typeof value !== 'object' || value === null) return false;
+  const { id, name, start, end, rate } = value as Record<string, unknown>;
+  return (
+    typeof id === 'string' &&
+    typeof name === 'string' &&
+    typeof start === 'number' &&
+    typeof end === 'number' &&
+    start >= 0 &&
+    end > start &&
+    isRate(rate)
+  );
+}
+
+export function loadRecord(store: Store, videoId: string): VideoRecord {
+  const { sections, currentId, loop, rate } = read(store, videoKey(videoId));
+  const valid = Array.isArray(sections) ? sections.filter(isSection) : [];
+  return {
+    sections: valid,
+    currentId: valid.find((section) => section.id === currentId)?.id ?? null,
+    loop: loop !== false,
+    rate: isRate(rate) ? rate : 1,
+  };
+}
+
+export const saveRecord = (store: Store, videoId: string, record: VideoRecord) => write(store, videoKey(videoId), record);
+
+export function loadVolume(store: Store): Volume {
+  const { level, muted } = read(store, VOLUME_KEY);
+  const valid = typeof level === 'number' && level >= 0 && level <= 100;
+  return { level: valid ? level : 100, muted: muted === true };
+}
+
+export const saveVolume = (store: Store, volume: Volume) => write(store, VOLUME_KEY, volume);

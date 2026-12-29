@@ -3,14 +3,97 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="유튜브 링크를 넣고 안 되는 구간만 느리게 반복하는 기타 연습 사이트" />
     <!-- 유튜브 플레이어는 Referer가 없으면 오류 153을 낸다 -->
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>Gear Gap</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" />
   </head>
   <body>
-    <main>
-      <h1>Gear Gap</h1>
+    <main id="start">
+      <header class="wrap top"><a class="logo" href="/" data-home>Gear Gap</a></header>
+      <div class="wrap hero">
+        <h1>손은 문제없음.<br />장비 차이임.</h1>
+        <form class="ask" id="open" novalidate>
+          <span class="screw" style="top: 20px; left: 20px"></span>
+          <span class="screw" style="bottom: 20px; right: 20px; --turn: 110deg"></span>
+          <label for="url">그래도 연습은 해야 하니까, 유튜브 링크를 넣어줘</label>
+          <div class="row">
+            <input id="url" type="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=" aria-describedby="url-error" />
+            <button>연습 시작</button>
+          </div>
+          <p class="error" id="url-error" role="alert" hidden></p>
+        </form>
+      </div>
     </main>
+
+    <main id="practice" hidden>
+      <header class="bar">
+        <a class="logo" href="/" data-home>Gear Gap</a>
+        <p class="title"></p>
+        <a href="/" data-home>다른 영상 열기</a>
+      </header>
+
+      <div class="stage">
+        <div class="video"></div>
+        <nav class="list" aria-label="저장한 구간">
+          <ul class="sections"></ul>
+          <button class="add">새 구간 추가</button>
+          <button class="add undo" hidden>지운 구간 되돌리기</button>
+        </nav>
+      </div>
+
+      <div class="deck">
+        <div class="now">
+          <input class="name" aria-label="구간 이름" title="눌러서 이름 바꾸기" maxlength="40" autocomplete="off" hidden />
+          <span class="status"></span>
+          <button class="remove" hidden>구간 지우기</button>
+        </div>
+        <div class="seek">
+          <div class="range">
+            <button class="grip a" role="slider" aria-label="시작점"></button>
+            <button class="grip z" role="slider" aria-label="끝점"></button>
+          </div>
+          <span class="tag a"></span>
+          <span class="tag z"></span>
+          <span class="head"></span>
+          <span class="t zero">0:00</span>
+          <span class="t cur">0:00</span>
+          <span class="t total"></span>
+        </div>
+        <div class="ctl">
+          <div class="left">
+            <button class="q mark-start" title="단축키 A">시작점<span> 찍기</span></button>
+            <button class="q mark-end" title="단축키 B">끝점<span> 찍기</span></button>
+          </div>
+          <div class="mid">
+            <button class="ic restart" aria-label="구간 처음으로" title="구간 처음으로"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5.5v13L9.5 12z" /></svg></button>
+            <button class="play" title="단축키 스페이스바">
+              <svg class="off" viewBox="0 0 24 24"><path d="M7 4.500v15a1 1 0 0 0 1.500.86l12-7.500a1 1 0 0 0 0-1.720l-12-7.500A1 1 0 0 0 7 4.500z" /></svg>
+              <svg class="on" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" /><rect x="14" y="4" width="5" height="16" rx="1.5" /></svg>
+            </button>
+            <button class="ic loop" aria-label="구간 반복" title="구간 반복, 단축키 L"><svg viewBox="0 0 24 24"><path d="M17 2.500 20.500 6 17 9.500M3.500 11V9a3 3 0 0 1 3-3h14M7 21.500 3.500 18 7 14.500M20.500 13v2a3 3 0 0 1-3 3h-14" /></svg></button>
+          </div>
+          <div class="right">
+            <div class="volume">
+              <button class="ic mute" aria-label="소리 끄기" title="소리 끄기, 단축키 M">
+                <svg class="off" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" /></svg>
+                <svg class="on" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5" /></svg>
+              </button>
+              <input type="range" min="0" max="100" step="1" aria-label="음량" />
+            </div>
+            <div class="rate">
+              <button class="ic slower" aria-label="5% 느리게" title="5% 느리게, 단축키 -"><svg viewBox="0 0 24 24"><path d="M6 12h12" /></svg></button>
+              <span class="speed" aria-live="polite" aria-label="재생 속도"></span>
+              <button class="ic faster" aria-label="5% 빠르게" title="5% 빠르게, 단축키 +"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

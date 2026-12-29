@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "build": "vite build",
     "check": "npm run typecheck && npm test && npm run build",
     "preview": "npm run build && wrangler dev",

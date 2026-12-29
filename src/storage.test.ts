@@ -1,0 +1,44 @@
+import { expect, test } from 'vitest';
+import { loadRecord, loadVolume, saveRecord, saveVolume } from './storage';
+
+function fakeStore() {
+  const data = new Map<string, string>();
+  return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
+}
+
+const section = { id: 'a', name: '솔로', start: 70, end: 94, rate: 0.85 };
+const empty = { sections: [], currentId: null, loop: true, rate: 1 };
+
+test('다른 영상을 저장해도 영상마다 설정이 그대로 남는다', () => {
+  const store = fakeStore();
+  const first = { sections: [section], currentId: 'a', loop: false, rate: 0.9 };
+  const second = { sections: [{ ...section, id: 'b', start: 5, end: 9 }], currentId: 'b', loop: true, rate: 1 };
+  expect(saveRecord(store, 'video1', first)).toBe(true);
+  expect(saveRecord(store, 'video2', second)).toBe(true);
+  expect(loadRecord(store, 'video1')).toEqual(first);
+  expect(loadRecord(store, 'video2')).toEqual(second);
+  expect(loadRecord(store, 'video3')).toEqual(empty);
+});
+
+test('깨진 기록은 건너뛰고 쓸 수 있는 구간만 살린다', () => {
+  const store = fakeStore();
+  store.setItem('gear-gap:video:v', '{깨짐');
+  expect(loadRecord(store, 'v')).toEqual(empty);
+  store.setItem('gear-gap:video:v', JSON.stringify({ sections: [section, { ...section, id: 'b', end: 10 }, null], currentId: 'b', rate: 9 }));
+  expect(loadRecord(store, 'v')).toEqual({ ...empty, sections: [section] });
+});
+
+test('음량을 기억한다', () => {
+  const store = fakeStore();
+  expect(loadVolume(store)).toEqual({ level: 100, muted: false });
+  saveVolume(store, { level: 35, muted: true });
+  expect(loadVolume(store)).toEqual({ level: 35, muted: true });
+  store.setItem('gear-gap:volume', '{"level":900}');
+  expect(loadVolume(store).level).toBe(100);
+});
+
+test('저장 공간을 못 쓰면 실패를 알린다', () => {
+  const blocked = { getItem: () => { throw new Error('막힘'); }, setItem: () => { throw new Error('막힘'); } };
+  expect(saveRecord(blocked, 'v', empty)).toBe(false);
+  expect(loadRecord(blocked, 'v')).toEqual(empty);
+});
