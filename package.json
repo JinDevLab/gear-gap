@@ -1,0 +1,26 @@
+{
+  "name": "gear-gap",
+  "version": "0.0.0",
+  "description": "유튜브 구간 반복과 속도 제어로 연습하는 기타 연습 사이트",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc",
+    "test": "vitest run --passWithNoTests",
+    "build": "vite build",
+    "check": "npm run typecheck && npm test && npm run build",
+    "preview": "npm run build && wrangler dev",
+    "deploy": "npm run check && wrangler deploy"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}
