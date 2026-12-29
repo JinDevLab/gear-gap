@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gear Gap 화면 시안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 화면 시안이다. 재생, 반복, 속도 조절은 동작하지 않고 두 화면을 오가는 링크만 있다. */
+:root {
+  --body: #9fc9d3;
+  --guard: #eff4e8;
+  --ink: #18262b;
+  --nickel: #c5cccb;
+  --display: "Gasoek One", "IBM Plex Sans KR", sans-serif;
+  /* 연습 화면 */
+  --deep: #15323b;
+  --soft: #a4bfc7;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--body); color: var(--ink); font: 400 16px/1.55 "IBM Plex Sans KR", sans-serif; word-break: keep-all; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+.logo { font: 400 28px/1 var(--display); text-decoration: none; white-space: nowrap; }
+
+/* 화면 전환: 주소의 #practice로만 바뀐다 */
+#practice { display: none; }
+#practice:target { display: grid; }
+body:has(#practice:target) #start { display: none; }
+
+/* ---------- 첫 화면 ---------- */
+#start { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+.wrap { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+.top { padding-top: 28px; }
+.hero { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-block: 32px 88px; }
+.hero h1 { font: 400 clamp(44px, 9vw, 124px)/1.08 var(--display); letter-spacing: -.02em; }
+/* 픽가드: 흰색, 검은색, 흰색 세 겹 테두리 */
+.ask { position: relative; margin-top: 36px; max-width: 820px; padding: 34px 48px 36px; border-radius: 26px 90px 34px 60px; background: var(--guard); box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--ink), inset 0 0 0 8px #fff, 0 3px 0 rgb(24 38 43 / .35); }
+.ask label { display: block; margin-bottom: 12px; font-weight: 500; font-size: 18px; }
+.row { display: flex; gap: 12px; }
+.row input { flex: 1; min-width: 0; min-height: 48px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; }
+.row input::placeholder { color: #5b6b70; }
+.row a { display: grid; place-content: center; min-height: 48px; padding: 0 22px; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 700; text-decoration: none; }
+.row a:hover { background: #2c4149; }
+.screw { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(var(--turn, 40deg), transparent 43%, #59666a 43% 57%, transparent 57%), var(--nickel); box-shadow: 0 0 0 1px #7d8a8c; }
+
+/* ---------- 연습 화면 ----------
+   첫 화면의 색을 뒤집어 쓴다. 테두리 없이 여백과 밝기로만 구분하고, 가장 밝은 색은 반복 구간과 재생 버튼에만 쓴다. */
+body:has(#practice:target) { background: var(--deep); }
+#practice { --side: 290px; --pad: 32px; --deck: 262px; height: 100vh; height: 100svh; min-height: 660px; padding: 0 var(--pad) 26px; grid-template: 68px minmax(0, 1fr) auto / minmax(0, 1fr); color: var(--guard); font-variant-numeric: tabular-nums; }
+#practice :focus-visible { outline-color: #fff; }
+#practice button { border: 0; background: none; padding: 0; }
+
+.bar { display: flex; align-items: center; gap: 20px; }
+.bar .logo { font-size: 22px; color: var(--body); }
+.bar p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); }
+.bar a:last-child { margin-left: auto; color: var(--soft); text-decoration: none; white-space: nowrap; padding: 8px 0; }
+.bar a:last-child:hover { color: #fff; }
+
+.stage { display: flex; gap: 36px; min-height: 0; }
+.video { flex: none; align-self: flex-start; width: min(100% - var(--side) - 36px, (100svh - 68px - var(--deck) - 26px) * 16 / 9); aspect-ratio: 16 / 9; display: grid; place-content: center; border-radius: 10px; background: #000; color: #8fa5ab; }
+.list { flex: 1; min-width: 0; overflow-y: auto; }
+.list button { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 100%; padding: 13px 18px; border-radius: 10px; text-align: left; }
+#practice .list button { padding: 13px 18px; }
+.list small { display: block; font-size: 14px; color: var(--soft); }
+.list em { font-style: normal; color: var(--soft); }
+.list button:hover { background: rgb(159 201 211 / .07); }
+#practice .list [aria-current] { background: rgb(159 201 211 / .15); }
+.list [aria-current] b, .list [aria-current] em { color: #fff; }
+.list b { font-weight: 500; }
+#practice .list .add { color: var(--body); }
+
+.deck { padding-top: 26px; }
+.now { display: flex; align-items: baseline; gap: 14px; }
+.now h2 { font-size: 22px; font-weight: 600; line-height: 1.2; }
+.now span { color: var(--soft); }
+
+/* 막대 하나가 영상 전체다. 밝은 부분이 반복 구간이고, 손잡이는 구간 바깥쪽에 붙어 짧은 구간도 집을 수 있다 */
+.seek { position: relative; height: 44px; margin: 46px 0 50px; border-radius: 8px; background: rgb(159 201 211 / .14); }
+.range { position: absolute; top: 0; bottom: 0; background: var(--body); }
+#practice .grip { position: absolute; top: -5px; bottom: -5px; width: 18px; background: var(--guard); cursor: ew-resize; }
+#practice .grip:hover { background: #fff; }
+.grip::after { content: ""; position: absolute; top: 18px; bottom: 18px; left: 8px; width: 2px; border-radius: 1px; background: var(--deep); }
+#practice .grip.a { right: 100%; border-radius: 7px 0 0 7px; } #practice .grip.z { left: 100%; border-radius: 0 7px 7px 0; }
+.grip span { position: absolute; bottom: calc(100% + 5px); font-size: 15px; font-weight: 500; line-height: 1.3; white-space: nowrap; }
+.grip.a span { right: 0; } .grip.z span { left: 0; }
+.head { position: absolute; top: -5px; bottom: -10px; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 0 2px var(--deep); }
+.head::after { content: ""; position: absolute; bottom: -7px; left: 50%; width: 15px; height: 15px; transform: translateX(-50%); border-radius: 50%; background: #fff; }
+.seek .t { position: absolute; top: calc(100% + 10px); font-size: 14px; line-height: 1.4; color: var(--soft); }
+.seek .t.cur { top: calc(100% + 19px); transform: translateX(-50%); font-size: 15px; font-weight: 600; color: #fff; }
+
+.ctl { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 4px; }
+.ctl > div { display: flex; align-items: center; gap: 8px; }
+.ctl > div:last-child { justify-content: flex-end; }
+#practice .q { white-space: pre; min-height: 44px; padding: 0 16px; border-radius: 22px; color: var(--guard); background: rgb(159 201 211 / .1); }
+#practice .q:hover, #practice .ic:hover { background: rgb(159 201 211 / .22); }
+
+#practice .ic { display: grid; place-content: center; width: 48px; height: 48px; border-radius: 50%; }
+.ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#practice .ic[aria-pressed="true"] { color: var(--body); background: rgb(159 201 211 / .18); }
+#practice .play { display: grid; place-content: center; width: 64px; height: 64px; margin: 0 10px; border-radius: 50%; background: var(--guard); color: var(--deep); }
+#practice .play:hover { background: #fff; }
+.play svg { width: 26px; height: 26px; fill: currentColor; }
+.speed { min-width: 74px; text-align: center; font-size: 20px; font-weight: 600; }
+.right { margin-right: -12px; }
+
+@media (max-width: 860px) {
+  #practice { --pad: 24px; height: auto; min-height: 0; grid-template: 60px auto auto auto / minmax(0, 1fr); }
+  .stage { display: contents; }
+  .video { width: 100%; }
+  .deck { order: 1; } .list { order: 2; margin: 24px -18px 0; }
+}
+@media (max-width: 620px) {
+  .wrap { padding-inline: 16px; }
+  .hero h1 { font-size: 14.5vw; }
+  .ask { padding: 28px 24px 30px; border-radius: 22px 56px 26px 40px; }
+  .screw { display: none; }
+  .row { flex-direction: column; }
+  .row input { flex: none; }
+
+  #practice { --pad: 16px; }
+  .bar p { display: none; }
+  .video { width: calc(100% + 32px); margin: 0 -16px; border-radius: 0; }
+  .deck { padding-top: 20px; }
+  .now { flex-wrap: wrap; gap: 2px 14px; } .now h2 { flex-basis: 100%; }
+  .ctl { grid-template-columns: 1fr 1fr; row-gap: 12px; margin-top: 8px; }
+  .ctl .mid { grid-column: 1 / -1; grid-row: 1; justify-content: center; }
+  #practice .q { padding: 0 16px; } .q span { display: none; }
+  .list { margin-inline: -16px; }
+  .ctl > .right { gap: 0; } .speed { min-width: 66px; }
+}
+</style>
+</head>
+<body>
+
+<section id="start">
+  <header class="wrap top"><a class="logo" href="#start">Gear Gap</a></header>
+  <div class="wrap hero">
+    <h1>손은 문제없음.<br>장비 차이임.</h1>
+    <div class="ask">
+      <span class="screw" style="top:20px;left:20px"></span>
+      <span class="screw" style="bottom:20px;right:20px;--turn:110deg"></span>
+      <label for="url">그래도 연습은 해야 하니까, 유튜브 링크를 넣어줘</label>
+      <div class="row">
+        <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=">
+        <a href="#practice">연습 시작</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="practice">
+  <header class="bar">
+    <a class="logo" href="#start">Gear Gap</a>
+    <p>영상 제목이 들어갈 자리</p>
+    <a href="#start">다른 영상 열기</a>
+  </header>
+
+  <div class="stage">
+    <div class="video">유튜브 영상 자리</div>
+    <nav class="list" aria-label="저장한 구간">
+      <button><span><b>인트로</b><small>0:00 – 0:18</small></span><em>1배</em></button>
+      <button aria-current="true"><span><b>솔로 앞부분</b><small>1:10 – 1:34</small></span><em>0.75배</em></button>
+      <button><span><b>손 꼬이는 데</b><small>1:34 – 1:52</small></span><em>0.5배</em></button>
+      <button><span><b>아웃트로</b><small>3:28 – 3:52</small></span><em>1배</em></button>
+      <button class="add">새 구간 추가</button>
+    </nav>
+  </div>
+
+  <div class="deck">
+    <div class="now"><h2>솔로 앞부분</h2><span>17번째 반복</span></div>
+    <div class="seek">
+      <div class="range" style="left:29.167%;width:10%">
+        <button class="grip a"><span>시작 1:10</span></button>
+        <button class="grip z"><span>끝 1:34</span></button>
+      </div>
+      <span class="head" style="left:33.75%"></span>
+      <span class="t" style="left:0">0:00</span>
+      <span class="t cur" style="left:33.75%">1:21</span>
+      <span class="t" style="right:0">4:00</span>
+    </div>
+    <div class="ctl">
+      <div class="left"><button class="q">시작점<span> 찍기</span></button><button class="q">끝점<span> 찍기</span></button></div>
+      <div class="mid">
+        <button class="ic" aria-label="구간 처음으로"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5.5v13L9.5 12z"/></svg></button>
+        <button class="play" aria-label="멈춤"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+        <button class="ic" aria-label="구간 반복" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M17 2.5 20.5 6 17 9.5M3.5 11V9a3 3 0 0 1 3-3h14M7 21.500 3.500 18 7 14.500M20.500 13v2a3 3 0 0 1-3 3h-14"/></svg></button>
+      </div>
+      <div class="right">
+        <button class="ic" aria-label="느리게"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+        <span class="speed">0.75배</span>
+        <button class="ic" aria-label="빠르게"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>
