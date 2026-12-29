@@ -22,7 +22,9 @@ export interface Volume {
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 const VOLUME_KEY = 'gear-gap:volume';
-export const waveformKey = (videoId: string) => `gear-gap:waveform:${videoId}`;
+/** 소리를 재는 방식이 바뀌면 올린다. 예전 방식으로 잰 파형은 섞어 쓸 수 없어 버린다. */
+const WAVEFORM_VERSION = 2;
+const waveformKey = (videoId: string) => `gear-gap:waveform:${videoId}`;
 const videoKey = (videoId: string) => `gear-gap:video:${videoId}`;
 
 function read(store: Store, key: string): Record<string, unknown> {
@@ -87,13 +89,14 @@ export function loadRecord(store: Store, videoId: string): VideoRecord {
 export const saveRecord = (store: Store, videoId: string, record: VideoRecord) => write(store, videoKey(videoId), record);
 
 export function loadWaveform(store: Store, videoId: string): Waveform | null {
-  const { duration, levels, complete, skipped } = read(store, waveformKey(videoId));
+  const { version, duration, levels, complete } = read(store, waveformKey(videoId));
+  if (version !== WAVEFORM_VERSION) return null;
   if (typeof duration !== 'number' || !(duration > 0) || !Array.isArray(levels) || levels.length === 0) return null;
   if (!levels.every((level) => level === null || (typeof level === 'number' && level >= 0))) return null;
-  return { duration, levels, complete: complete === true, skipped: skipped === true };
+  return { duration, levels, complete: complete === true };
 }
 
-export const saveWaveform = (store: Store, videoId: string, wave: Waveform) => write(store, waveformKey(videoId), wave);
+export const saveWaveform = (store: Store, videoId: string, wave: Waveform) => write(store, waveformKey(videoId), { version: WAVEFORM_VERSION, ...wave });
 
 export function loadVolume(store: Store): Volume {
   const { level, muted } = read(store, VOLUME_KEY);

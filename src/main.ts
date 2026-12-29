@@ -1,8 +1,6 @@
 import './style.css';
 import { createBookmarkPanel } from './bookmark-panel';
 import { openPractice } from './practice';
-import { openScanPage } from './scan';
-import { needsScan, openScan } from './scan-window';
 import { isVideoId, parseVideoId } from './youtube-url';
 
 const start = document.querySelector<HTMLElement>('#start')!;
@@ -29,9 +27,6 @@ function route() {
 }
 
 function go(url: string) {
-  const videoId = new URL(url, location.href).searchParams.get('v');
-  // 창은 버튼을 누른 직후에만 띄울 수 있다. 주소로 바로 들어온 경우에는 연습 화면의 버튼으로 시작한다.
-  if (isVideoId(videoId) && navigator.userActivation?.isActive && needsScan(videoId)) openScan(videoId);
   history.pushState(null, '', url);
   route();
 }
@@ -65,14 +60,5 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-home]'))
   });
 }
 
-const scanId = new URLSearchParams(location.search).get('scan');
-if (isVideoId(scanId)) {
-  start.hidden = true;
-  document.querySelector<HTMLElement>('#scan')!.hidden = false;
-  document.body.classList.add('practicing');
-  document.title = '파형 따기 | Gear Gap';
-  openScanPage(scanId);
-} else {
-  addEventListener('popstate', route);
-  route();
-}
+addEventListener('popstate', route);
+route();

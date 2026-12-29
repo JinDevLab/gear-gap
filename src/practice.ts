@@ -1,12 +1,11 @@
 import { MAX_RATE, MIN_RATE, formatRate, stepRate } from './rate';
 import { RateSync } from './rate-sync';
 import { addMarker, crossedEnd, markerAfter, markerBefore, moveMarker, regionAt, regionsOf, type Marker, type Region } from './marker';
-import { openScan } from './scan-window';
 import { ticksFor } from './scale';
-import { loadRecord, loadVolume, loadWaveform, safeLocalStorage, saveRecord, saveVolume, waveformKey } from './storage';
-import { canCaptureTab } from './tab-audio';
+import { loadRecord, loadVolume, loadWaveform, safeLocalStorage, saveRecord, saveVolume, saveWaveform } from './storage';
+import { canShareTabAudio, onTabAudioChange, readLevel, shareTabAudio, tabAudioState } from './tab-audio';
 import { formatTime } from './time';
-import { coverage, toBars } from './waveform';
+import { WaveRecorder, completeIfHeard, createWaveform, toBars } from './waveform';
 import { State, createPlayer, describeError, type YouTubePlayer } from './youtube-player';
 
 const TICK = 50;
@@ -18,8 +17,12 @@ const BACK_MARGIN = 1;
 const TIGHT = 32;
 /** 파형 막대 하나와 사이 틈을 더한 너비 */
 const BAR_WIDTH = 4;
-/** 파형 따는 창이 이 시간 넘게 소식이 없으면 멈춘 것으로 본다. */
-const SCAN_QUIET = 5000;
+/** 파형을 그릴 소리를 재는 간격. 한 번에 약 0.02초씩 읽으므로 그보다 짧아야 빠지는 소리가 없다. */
+const LISTEN_EVERY = 15;
+/** 듣는 동안 파형을 저장하고 다시 그리는 간격 */
+const WAVE_SAVE_EVERY = 1000;
+/** 소리가 플레이어가 알려주는 위치보다 늦게 읽히는 시간(초). 엣지에서 0.1~0.15초로 쟀다. */
+const AUDIO_DELAY = 0.12;
 
 const root = document.querySelector<HTMLElement>('#practice')!;
 const $ = <T extends Element = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
@@ -41,7 +44,7 @@ const ui = {
   now: $('.t.cur'),
   labels: $('.labels'),
   blocks: $('.blocks'),
-  scan: $<HTMLButtonElement>('.scan-open'),
+  share: $<HTMLButtonElement>('.share'),
   wave: { outside: $('.wave .outside'), inside: $('.wave .inside') },
   ticks: { outside: $('.ticks .outside'), inside: $('.ticks .inside') },
   mark: $<HTMLButtonElement>('.mark'),
@@ -61,7 +64,8 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   const record = loadRecord(store, videoId);
   const volume = loadVolume(store);
   let wave = loadWaveform(store, videoId);
-  let scanTimer = 0;
+  let recorder: WaveRecorder | null = null;
+  let waveSavedAt = 0;
   const abort = new AbortController();
   const { signal } = abort;
 
@@ -106,16 +110,55 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     renderTime();
   }
 
-  function togglePlay() {
+  async function togglePlay() {
     if (!player || !ready) return;
     if (state === State.PLAYING || state === State.BUFFERING) {
       player.pauseVideo();
       return;
     }
+    // 주소로 바로 들어왔거나 새로고침하면 처음 재생할 때 묻는다.
+    if (shouldAsk()) await shareTabAudio();
+    if (signal.aborted) return;
     const region = current();
     if (region && record.loop && (!started || state === State.ENDED)) seek(region.start);
     player.playVideo();
   }
+
+  // ---------- 파형 ----------
+
+  /** 거절했으면 새로고침할 때까지 다시 묻지 않는다. 그 뒤로는 "파형 켜기" 버튼으로만 켠다. */
+  const shouldAsk = () => tabAudioState() === 'off' && canShareTabAudio() && !wave?.complete;
+
+  /** 연습하며 듣는 소리의 크기를 막대에 담는다. */
+  function listen() {
+    if (!player || state !== State.PLAYING || duration <= 0 || wave?.complete) return;
+    const level = readLevel();
+    const loudness = player.isMuted() ? 0 : player.getVolume() / 100;
+    if (level === null || loudness === 0) return;
+    if (!recorder) {
+      // 유튜브가 알려주는 길이는 열 때마다 조금 다를 수 있다.
+      wave = wave && Math.abs(wave.duration - duration) < 2 ? wave : createWaveform(duration);
+      recorder = new WaveRecorder(wave);
+    }
+    const now = performance.now();
+    recorder.add(player.getCurrentTime() - AUDIO_DELAY * record.rate, level / loudness, now);
+    if (now - waveSavedAt < WAVE_SAVE_EVERY) return;
+    waveSavedAt = now;
+    saveWave();
+    renderSeek();
+  }
+
+  function saveWave() {
+    if (!recorder || !wave) return;
+    if (!wave.complete) completeIfHeard(wave);
+    saveWaveform(store, videoId, wave);
+    if (wave.complete) {
+      recorder = null;
+      renderShare();
+    }
+  }
+
+  // ---------- 속도와 음량 ----------
 
   /** 속도는 곡 전체에 적용한다. 영역을 옮겨 다녀도 그대로다. */
   function rememberRate(next: number) {
@@ -242,6 +285,11 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
 
   function onStateChange(next: number) {
     state = next;
+    if (next !== State.PLAYING && recorder) {
+      recorder.flush();
+      saveWave();
+      renderSeek();
+    }
     if (next === State.PLAYING && !started) {
       // 유튜브 화면의 재생 버튼으로 시작한 경우다. 고른 영역이 있으면 거기서 시작한다.
       started = true;
@@ -291,7 +339,6 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     ui.faster.disabled = !ready || record.rate >= MAX_RATE;
     ui.mark.disabled = !usable();
     ui.loop.setAttribute('aria-pressed', String(record.loop));
-    renderScan();
   }
 
   const title = (region: Region) => `${region.number}~${region.number + 1}`;
@@ -426,11 +473,14 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     ui.wave.outside.setAttribute('d', lines.outside);
   }
 
-  function renderScan() {
-    const scanning = scanTimer !== 0;
-    ui.scan.hidden = !canCaptureTab() || wave?.complete === true;
-    ui.scan.disabled = scanning;
-    ui.scan.textContent = scanning && wave ? `파형 따는 중 ${Math.round(coverage(wave) * 100)}%` : '파형 따기';
+  /** 파형을 못 그리고 있을 때만 이유와 켜는 방법을 보여준다. */
+  function renderShare() {
+    const shared = tabAudioState();
+    const silent = volume.muted || volume.level === 0;
+    ui.share.hidden = !canShareTabAudio() || wave?.complete === true || (shared === 'on' && !silent);
+    ui.share.disabled = shared === 'on' || shared === 'asking';
+    ui.share.textContent =
+      shared === 'on' ? '소리가 꺼져 있으면 파형이 안 그려져' : shared === 'no-audio' ? '탭 오디오를 켜고 다시 허용하기' : '파형 켜기';
   }
 
   function label(at: number, className: string) {
@@ -474,6 +524,7 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     ui.volume.setAttribute('aria-valuetext', `${level}%`);
     ui.mute.classList.toggle('muted', level === 0);
     ui.mute.setAttribute('aria-pressed', String(volume.muted));
+    renderShare();
   }
 
   // ---------- 입력 ----------
@@ -513,26 +564,8 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     Object.assign(volume, { level: ui.volume.valueAsNumber, muted: false });
     applyVolume();
   });
-  on(ui.scan, 'click', () => openScan(videoId));
-  // 파형 따는 창이 저장할 때마다 받아서 막대를 채운다.
-  addEventListener(
-    'storage',
-    (event) => {
-      if (event.key !== waveformKey(videoId)) return;
-      wave = loadWaveform(store, videoId);
-      clearTimeout(scanTimer);
-      scanTimer = 0;
-      if (wave && !wave.complete && !wave.skipped) {
-        scanTimer = window.setTimeout(() => {
-          scanTimer = 0;
-          renderScan();
-        }, SCAN_QUIET);
-      }
-      renderScan();
-      renderSeek();
-    },
-    { signal },
-  );
+  on(ui.share, 'click', () => void shareTabAudio());
+  onTabAudioChange(renderShare, signal);
   on(ui.remove, 'click', () => removeMarker(activeId));
 
   on(ui.name, 'change', () => {
@@ -701,10 +734,14 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   });
   resize.observe(ui.seek);
   const timer = setInterval(tick, TICK);
+  const waveTimer = setInterval(listen, LISTEN_EVERY);
 
   const mount = document.createElement('div');
   ui.video.replaceChildren(mount);
   renderAll();
+
+  // 링크나 북마크를 눌러 들어왔으면 바로 묻는다. 허용 창은 무언가를 누른 직후에만 띄울 수 있다.
+  if (shouldAsk() && navigator.userActivation?.isActive) void shareTabAudio();
 
   createPlayer(mount, videoId, {
     onReady() {
@@ -731,7 +768,9 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   return () => {
     abort.abort();
     clearInterval(timer);
-    clearTimeout(scanTimer);
+    clearInterval(waveTimer);
+    recorder?.flush();
+    saveWave();
     resize.disconnect();
     player?.destroy();
     ui.video.replaceChildren();
