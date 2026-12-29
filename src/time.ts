@@ -9,3 +9,10 @@ export function formatTime(seconds: number, withTenths = false): string {
   const head = hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}` : String(minutes);
   return `${head}:${rest}${withTenths ? `.${tenths % 10}` : ''}`;
 }
+
+/** 남은 시간을 말로 적는다. 95 → "1분 35초쯤" */
+export function formatLeft(seconds: number): string {
+  const whole = Math.max(1, Math.ceil(seconds));
+  const minutes = Math.floor(whole / 60);
+  return `${minutes > 0 ? `${minutes}분 ` : ''}${whole % 60 > 0 || minutes === 0 ? `${whole % 60}초` : ''}`.trim() + '쯤';
+}

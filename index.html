@@ -69,6 +69,7 @@
           <input class="name" aria-label="구간 이름" title="눌러서 이름 바꾸기" maxlength="40" autocomplete="off" hidden />
           <span class="status"></span>
           <button class="remove" hidden>구간 지우기</button>
+          <button class="scan-open" hidden>파형 따기</button>
           <div class="rate">
             <span class="rate-label">속도</span>
             <button class="ic slower" aria-label="5% 느리게" title="5% 느리게, 단축키 -"><svg viewBox="0 0 24 24"><path d="M6 12h12" /></svg></button>
@@ -82,6 +83,7 @@
             <button class="grip a" role="slider" aria-label="시작점"></button>
             <button class="grip z" role="slider" aria-label="끝점"></button>
           </div>
+          <svg class="wave" aria-hidden="true"><path class="outside" /><path class="inside" /></svg>
           <svg class="ticks" aria-hidden="true"><path class="outside" /><path class="inside" /></svg>
           <span class="tag a"></span>
           <span class="tag z"></span>
@@ -113,6 +115,14 @@
           </div>
         </div>
       </div>
+    </main>
+
+    <main id="scan" hidden>
+      <div class="video"></div>
+      <h1>파형 따기</h1>
+      <p class="scan-text">이 창에서 곡을 소리 없이 2배속으로 한 번 틀어서 막대에 파형을 채워줄게. 버튼을 누르고 이 탭 공유를 허용해줘.</p>
+      <progress hidden></progress>
+      <button class="scan-start">소리 없이 시작</button>
     </main>
 
     <script type="module" src="/src/main.ts"></script>

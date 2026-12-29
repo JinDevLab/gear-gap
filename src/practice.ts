@@ -1,9 +1,12 @@
 import { MAX_RATE, MIN_RATE, formatRate, stepRate } from './rate';
 import { crossedEnd, markEnd, markStart, moveEnd, moveStart, nextName, rangeFrom, type Section } from './section';
+import { openScan } from './scan-window';
 import { ticksFor } from './scale';
-import { loadRecord, loadVolume, safeLocalStorage, saveRecord, saveVolume } from './storage';
+import { loadRecord, loadVolume, loadWaveform, safeLocalStorage, saveRecord, saveVolume, waveformKey } from './storage';
+import { canCaptureTab } from './tab-audio';
 import { layoutTags } from './tag-layout';
 import { formatTime } from './time';
+import { coverage, toBars } from './waveform';
 import { State, createPlayer, describeError, type YouTubePlayer } from './youtube-player';
 
 const TICK = 50;
@@ -12,6 +15,10 @@ const SEEK_SETTLE = 400;
 const SKIP = 5;
 /** style.css의 .grip 너비와 같다. */
 const GRIP_WIDTH = 18;
+/** 파형 막대 하나와 사이 틈을 더한 너비 */
+const BAR_WIDTH = 4;
+/** 파형 따는 창이 이 시간 넘게 소식이 없으면 멈춘 것으로 본다. */
+const SCAN_QUIET = 5000;
 
 type Edge = 'start' | 'end';
 
@@ -34,6 +41,8 @@ const ui = {
   now: $('.t.cur'),
   labels: $('.labels'),
   blocks: $('.blocks'),
+  scan: $<HTMLButtonElement>('.scan-open'),
+  wave: { outside: $('.wave .outside'), inside: $('.wave .inside') },
   ticks: { outside: $('.ticks .outside'), inside: $('.ticks .inside') },
   markStart: $<HTMLButtonElement>('.mark-start'),
   markEnd: $<HTMLButtonElement>('.mark-end'),
@@ -52,6 +61,8 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   const store = safeLocalStorage();
   const record = loadRecord(store, videoId);
   const volume = loadVolume(store);
+  let wave = loadWaveform(store, videoId);
+  let scanTimer = 0;
   const abort = new AbortController();
   const { signal } = abort;
 
@@ -283,6 +294,7 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     for (const button of [ui.add, ui.markStart, ui.markEnd]) button.disabled = !usable();
     ui.loop.setAttribute('aria-pressed', String(record.loop));
     ui.undo.hidden = !deleted;
+    renderScan();
   }
 
   function renderList() {
@@ -361,12 +373,15 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   function renderScale(section: Section | null) {
     const width = ui.seek.clientWidth;
     const height = ui.seek.clientHeight;
+    renderWave(section, width, height);
     const lines = { inside: '', outside: '' };
     const labels = duration > 0 ? [label(0, 'first')] : [];
     for (const tick of ticksFor(duration, width)) {
+      // 파형이 있으면 작은 눈금은 파형과 섞여 보이므로 뺀다.
+      if (wave && !tick.labeled) continue;
       const x = Math.round((tick.time / duration) * width) + 0.5;
       const inside = section !== null && tick.time > section.start && tick.time < section.end;
-      lines[inside ? 'inside' : 'outside'] += `M${x} ${height}v${tick.labeled ? -16 : -7}`;
+      lines[inside ? 'inside' : 'outside'] += `M${x} ${height}v${wave ? -6 : tick.labeled ? -16 : -7}`;
       if (tick.labeled) labels.push(label(tick.time, ''));
     }
     if (duration > 0) labels.push(label(duration, 'last'));
@@ -390,6 +405,27 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
           return block;
         }),
     );
+  }
+
+  function renderWave(section: Section | null, width: number, height: number) {
+    const lines = { inside: '', outside: '' };
+    const bars = wave && duration > 0 ? toBars(wave, Math.floor(width / BAR_WIDTH)) : [];
+    bars.forEach((level, index) => {
+      if (level === null) return;
+      const at = ((index + 0.5) / bars.length) * duration;
+      const inside = section !== null && at >= section.start && at < section.end;
+      const size = Math.max(2, level * (height - 10));
+      lines[inside ? 'inside' : 'outside'] += `M${index * BAR_WIDTH + BAR_WIDTH / 2} ${(height - size) / 2}v${size}`;
+    });
+    ui.wave.inside.setAttribute('d', lines.inside);
+    ui.wave.outside.setAttribute('d', lines.outside);
+  }
+
+  function renderScan() {
+    const scanning = scanTimer !== 0;
+    ui.scan.hidden = !canCaptureTab() || wave?.complete === true;
+    ui.scan.disabled = scanning;
+    ui.scan.textContent = scanning && wave ? `파형 따는 중 ${Math.round(coverage(wave) * 100)}%` : '파형 따기';
   }
 
   function label(at: number, className: string) {
@@ -479,6 +515,26 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     save();
     renderAll();
   });
+  on(ui.scan, 'click', () => openScan(videoId));
+  // 파형 따는 창이 저장할 때마다 받아서 막대를 채운다.
+  addEventListener(
+    'storage',
+    (event) => {
+      if (event.key !== waveformKey(videoId)) return;
+      wave = loadWaveform(store, videoId);
+      clearTimeout(scanTimer);
+      scanTimer = 0;
+      if (wave && !wave.complete && !wave.skipped) {
+        scanTimer = window.setTimeout(() => {
+          scanTimer = 0;
+          renderScan();
+        }, SCAN_QUIET);
+      }
+      renderScan();
+      renderSeek();
+    },
+    { signal },
+  );
   on(ui.undo, 'click', undoRemove);
   on(ui.remove, 'click', removeCurrent);
 
@@ -616,6 +672,7 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   return () => {
     abort.abort();
     clearInterval(timer);
+    clearTimeout(scanTimer);
     resize.disconnect();
     player?.destroy();
     ui.video.replaceChildren();

@@ -1,5 +1,6 @@
 import { MAX_RATE, MIN_RATE } from './rate';
 import type { Section } from './section';
+import type { Waveform } from './waveform';
 
 /** 영상 하나의 연습 설정 */
 export interface VideoRecord {
@@ -19,6 +20,7 @@ export interface Volume {
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 const VOLUME_KEY = 'gear-gap:volume';
+export const waveformKey = (videoId: string) => `gear-gap:waveform:${videoId}`;
 const videoKey = (videoId: string) => `gear-gap:video:${videoId}`;
 
 function read(store: Store, key: string): Record<string, unknown> {
@@ -68,6 +70,15 @@ export function loadRecord(store: Store, videoId: string): VideoRecord {
 }
 
 export const saveRecord = (store: Store, videoId: string, record: VideoRecord) => write(store, videoKey(videoId), record);
+
+export function loadWaveform(store: Store, videoId: string): Waveform | null {
+  const { duration, levels, complete, skipped } = read(store, waveformKey(videoId));
+  if (typeof duration !== 'number' || !(duration > 0) || !Array.isArray(levels) || levels.length === 0) return null;
+  if (!levels.every((level) => level === null || (typeof level === 'number' && level >= 0))) return null;
+  return { duration, levels, complete: complete === true, skipped: skipped === true };
+}
+
+export const saveWaveform = (store: Store, videoId: string, wave: Waveform) => write(store, waveformKey(videoId), wave);
 
 export function loadVolume(store: Store): Volume {
   const { level, muted } = read(store, VOLUME_KEY);

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { loadRecord, loadVolume, saveRecord, saveVolume } from './storage';
+import { loadRecord, loadVolume, loadWaveform, saveRecord, saveVolume, saveWaveform } from './storage';
 
 function fakeStore() {
   const data = new Map<string, string>();
@@ -35,6 +35,16 @@ test('음량을 기억한다', () => {
   expect(loadVolume(store)).toEqual({ level: 35, muted: true });
   store.setItem('gear-gap:volume', '{"level":900}');
   expect(loadVolume(store).level).toBe(100);
+});
+
+test('파형을 되살리고 깨진 파형은 버린다', () => {
+  const store = fakeStore();
+  const wave = { duration: 240, levels: [10, null, 30], complete: false, skipped: true };
+  saveWaveform(store, 'v', wave);
+  expect(loadWaveform(store, 'v')).toEqual(wave);
+  store.setItem('gear-gap:waveform:v', JSON.stringify({ ...wave, levels: [10, 'x'] }));
+  expect(loadWaveform(store, 'v')).toBeNull();
+  expect(loadWaveform(store, '없음')).toBeNull();
 });
 
 test('저장 공간을 못 쓰면 실패를 알린다', () => {
