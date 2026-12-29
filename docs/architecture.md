@@ -39,7 +39,7 @@
 
 `localStorage`에 JSON으로 저장한다. 읽을 때 형식이 맞지 않는 마커는 버린다.
 
-- `gear-gap:video:<영상 ID>`: `{ markers: [{ id, time, name, rate }], currentId, loop, rate }`. 마커 전에 쓰던 `sections` 형식은 읽을 때 마커로 바꾼다.
+- `gear-gap:video:<영상 ID>`: `{ markers: [{ id, time, name }], currentId, loop, rate }`. 마커 전에 쓰던 `sections` 형식은 읽을 때 마커로 바꾼다.
 - `gear-gap:waveform:<영상 ID>`: `{ duration, levels, complete, skipped }`
 - `gear-gap:bookmarks`: `[{ videoId, title }]`
 - `gear-gap:volume`: `{ level, muted }`

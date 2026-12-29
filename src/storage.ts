@@ -9,7 +9,7 @@ export interface VideoRecord {
   /** 고른 영역의 시작 마커 */
   currentId: string | null;
   loop: boolean;
-  /** 고른 영역이 없을 때 쓰는 속도 */
+  /** 곡 전체에 쓰는 속도 */
   rate: number;
 }
 
@@ -48,8 +48,8 @@ const isRate = (value: unknown): value is number => typeof value === 'number' &&
 
 function isMarker(value: unknown): value is Marker {
   if (typeof value !== 'object' || value === null) return false;
-  const { id, time, name, rate } = value as Record<string, unknown>;
-  return typeof id === 'string' && typeof name === 'string' && typeof time === 'number' && time >= 0 && isRate(rate);
+  const { id, time, name } = value as Record<string, unknown>;
+  return typeof id === 'string' && typeof name === 'string' && typeof time === 'number' && time >= 0;
 }
 
 interface OldSection {
@@ -57,21 +57,24 @@ interface OldSection {
   name: string;
   start: number;
   end: number;
-  rate: number;
 }
 
 function isOldSection(value: unknown): value is OldSection {
   if (typeof value !== 'object' || value === null) return false;
-  const { id, name, start, end, rate } = value as Record<string, unknown>;
+  const { id, name, start, end } = value as Record<string, unknown>;
   return (
-    typeof id === 'string' && typeof name === 'string' && typeof start === 'number' && typeof end === 'number' && start >= 0 && end > start && isRate(rate)
+    typeof id === 'string' && typeof name === 'string' && typeof start === 'number' && typeof end === 'number' && start >= 0 && end > start
   );
 }
 
 export function loadRecord(store: Store, videoId: string): VideoRecord {
   const { markers, sections, currentId, loop, rate } = read(store, videoKey(videoId));
   const valid = Array.isArray(markers)
-    ? markers.filter(isMarker).sort((a, b) => a.time - b.time)
+    ? markers
+        .filter(isMarker)
+        // 영역마다 속도를 두던 때의 rate는 버린다.
+        .map(({ id, time, name }) => ({ id, time, name }))
+        .sort((a, b) => a.time - b.time)
     : markersFromSections(Array.isArray(sections) ? sections.filter(isOldSection) : []);
   return {
     markers: valid,

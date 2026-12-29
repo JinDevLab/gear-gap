@@ -6,7 +6,7 @@ function fakeStore() {
   return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
 }
 
-const marker = { id: 'a', name: '솔로', time: 70, rate: 0.85 };
+const marker = { id: 'a', name: '솔로', time: 70 };
 const empty = { markers: [], currentId: null, loop: true, rate: 1 };
 
 test('다른 영상을 저장해도 영상마다 설정이 그대로 남는다', () => {
@@ -26,6 +26,12 @@ test('깨진 기록은 건너뛰고 쓸 수 있는 마커만 시간 순서로 �
   expect(loadRecord(store, 'v')).toEqual(empty);
   store.setItem('gear-gap:video:v', JSON.stringify({ markers: [marker, { ...marker, id: 'b', time: -1 }, null, { ...marker, id: 'c', time: 3 }], currentId: 'b', rate: 9 }));
   expect(loadRecord(store, 'v')).toEqual({ ...empty, markers: [{ ...marker, id: 'c', time: 3 }, marker] });
+});
+
+test('영역마다 속도를 저장하던 예전 마커도 읽고, 속도는 곡 전체 값만 쓴다', () => {
+  const store = fakeStore();
+  store.setItem('gear-gap:video:v', JSON.stringify({ markers: [{ ...marker, rate: 0.5 }], currentId: 'a', loop: true, rate: 0.8 }));
+  expect(loadRecord(store, 'v')).toEqual({ markers: [marker], currentId: 'a', loop: true, rate: 0.8 });
 });
 
 test('구간 방식으로 저장한 예전 기록을 마커로 읽는다', () => {

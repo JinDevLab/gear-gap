@@ -85,10 +85,9 @@ body.practicing { background: var(--deep); }
 .list button { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 100%; padding: 13px 18px; border-radius: 10px; text-align: left; }
 #practice .list button { padding: 13px 18px; }
 .list small { display: block; font-size: 14px; color: var(--soft); }
-.list em { font-style: normal; color: var(--soft); }
 .list button:hover { background: rgb(159 201 211 / .07); }
 #practice .list [aria-current] { background: rgb(159 201 211 / .15); }
-.list [aria-current] b, .list [aria-current] em { color: #fff; }
+.list [aria-current] b { color: #fff; }
 .list b { font-weight: 500; }
 #practice .list .undo { color: var(--body); }
 
@@ -149,7 +148,7 @@ body.practicing { background: var(--deep); }
 .volume input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--body) var(--level), rgb(159 201 211 / .25) var(--level)); }
 .volume input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--guard); }
 .volume input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--guard); }
-/* 속도는 영역마다 다른 값이라 영역 이름 줄에 두고, 이름표를 붙여 음량과 헷갈리지 않게 한다 */
+/* 속도는 음량과 다른 줄에 두고 이름표를 붙여 헷갈리지 않게 한다 */
 .rate { display: flex; align-items: center; flex: none; margin-left: auto; padding-left: 16px; border-radius: 24px; background: rgb(159 201 211 / .1); }
 .rate-label { margin-right: 2px; }
 .now .speed { min-width: 62px; text-align: center; font-size: 20px; font-weight: 600; color: #fff; }

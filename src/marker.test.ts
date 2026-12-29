@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { addMarker, crossedEnd, markerAfter, markerBefore, markersFromSections, moveMarker, regionAt, regionsOf, type Marker } from './marker';
 
-const at = (time: number, id = `m${time}`): Marker => ({ id, time, name: '', rate: 1 });
+const at = (time: number, id = `m${time}`): Marker => ({ id, time, name: '' });
 const markers = [at(10), at(20), at(30), at(40)];
 const times = (list: readonly Marker[] | null) => list?.map((marker) => marker.time);
 
@@ -62,13 +62,13 @@ describe('끝점 통과 판정', () => {
   });
 });
 
-test('예전 구간 기록을 마커로 바꾸고 이름과 속도를 지킨다', () => {
+test('예전 구간 기록을 마커로 바꾸고 이름을 지킨다', () => {
   const list = markersFromSections([
-    { id: 'a', name: '인트로', start: 0, end: 18, rate: 1 },
-    { id: 'b', name: '솔로', start: 18, end: 30, rate: 0.7 },
+    { id: 'a', name: '인트로', start: 0, end: 18 },
+    { id: 'b', name: '솔로', start: 18, end: 30 },
   ]);
   expect(regionsOf(list)).toMatchObject([
-    { id: 'a', name: '인트로', start: 0, end: 18, rate: 1 },
-    { id: 'b', name: '솔로', start: 18, end: 30, rate: 0.7 },
+    { id: 'a', name: '인트로', start: 0, end: 18 },
+    { id: 'b', name: '솔로', start: 18, end: 30 },
   ]);
 });

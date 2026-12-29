@@ -2,9 +2,8 @@ export interface Marker {
   id: string;
   /** 초 단위 */
   time: number;
-  /** 이 마커에서 시작하는 영역의 이름과 속도 */
+  /** 이 마커에서 시작하는 영역의 이름 */
   name: string;
-  rate: number;
 }
 
 /** 이웃한 두 마커 사이. id는 시작 마커의 id다. */
@@ -13,7 +12,6 @@ export interface Region {
   /** 시작 마커의 번호. 2면 "2~3" 영역이다. */
   number: number;
   name: string;
-  rate: number;
   start: number;
   end: number;
 }
@@ -39,11 +37,10 @@ export function moveMarker(markers: readonly Marker[], id: string, to: number, d
 }
 
 export function regionsOf(markers: readonly Marker[]): Region[] {
-  return markers.slice(0, -1).map(({ id, name, rate, time }, index) => ({
+  return markers.slice(0, -1).map(({ id, name, time }, index) => ({
     id,
     number: index + 1,
     name,
-    rate,
     start: time,
     end: markers[index + 1]!.time,
   }));
@@ -73,9 +70,9 @@ export function crossedEnd(sample: { previous: number; current: number; end: num
 }
 
 /** 예전 구간 방식의 기록을 마커로 바꾼다. 구간의 시작과 끝이 각각 마커가 된다. */
-export function markersFromSections(sections: readonly { id: string; name: string; start: number; end: number; rate: number }[]): Marker[] {
-  const starts = sections.map(({ id, name, start, rate }) => ({ id, name, time: start, rate }));
-  const ends = sections.map(({ id, end }) => ({ id: `${id}-end`, name: '', time: end, rate: 1 }));
-  // 시작을 먼저 넣어서, 앞 구간의 끝과 겹치면 이름과 속도가 있는 시작 쪽을 남긴다.
+export function markersFromSections(sections: readonly { id: string; name: string; start: number; end: number }[]): Marker[] {
+  const starts = sections.map(({ id, name, start }) => ({ id, name, time: start }));
+  const ends = sections.map(({ id, end }) => ({ id: `${id}-end`, name: '', time: end }));
+  // 시작을 먼저 넣어서, 앞 구간의 끝과 겹치면 이름이 있는 시작 쪽을 남긴다.
   return [...starts, ...ends].reduce<Marker[]>((markers, marker) => addMarker(markers, marker) ?? markers, []);
 }

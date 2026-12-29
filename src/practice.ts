@@ -84,7 +84,6 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   const repeats = new Map<string, number>();
 
   const current = () => regionsOf(record.markers).find((region) => region.id === record.currentId) ?? null;
-  const rate = () => current()?.rate ?? record.rate;
   const usable = () => ready && duration > 0;
   // 고른 영역이 있으면 재생 위치도 그 시작점에서 기다린다.
   let time = record.loop ? (current()?.start ?? 0) : 0;
@@ -116,11 +115,9 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     player.playVideo();
   }
 
-  /** 속도는 고른 영역에, 없으면 영상 전체에 기억한다. */
+  /** 속도는 곡 전체에 적용한다. 영역을 옮겨 다녀도 그대로다. */
   function rememberRate(next: number) {
-    const marker = record.markers.find(({ id }) => id === current()?.id);
-    if (marker) marker.rate = next;
-    else record.rate = next;
+    record.rate = next;
     save();
     renderAll();
   }
@@ -149,14 +146,13 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     record.currentId = region?.id ?? null;
     activeId = record.currentId ?? activeId;
     save();
-    if (player?.getPlaybackRate() !== rate()) rateSync?.apply(rate(), performance.now());
     seek(to);
     renderAll();
   }
 
   function mark() {
     if (!usable()) return;
-    const marker: Marker = { id: crypto.randomUUID(), time, name: '', rate: rate() };
+    const marker: Marker = { id: crypto.randomUUID(), time, name: '' };
     const added = addMarker(record.markers, marker);
     if (!added) return;
     record.markers = added;
@@ -175,7 +171,7 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
 
   function step(direction: 1 | -1) {
     if (!usable()) return;
-    const margin = state === State.PLAYING ? BACK_MARGIN * rate() : 0;
+    const margin = state === State.PLAYING ? BACK_MARGIN * record.rate : 0;
     const marker = direction > 0 ? markerAfter(record.markers, time) : markerBefore(record.markers, time, margin);
     if (marker) {
       activeId = marker.id;
@@ -185,14 +181,14 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     }
   }
 
-  function removeMarker() {
-    const marker = record.markers.find(({ id }) => id === activeId);
+  function removeMarker(id: string | null) {
+    const marker = record.markers.find((other) => other.id === id);
     if (!marker) return;
-    if (record.currentId === marker.id) record.rate = rate();
     record.markers = record.markers.filter((other) => other !== marker);
     if (!current()) record.currentId = null;
     deleted = marker;
-    activeId = null;
+    if (activeId === id) activeId = null;
+    if (dragging === id) dragging = null;
     save();
     renderAll();
   }
@@ -248,7 +244,7 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     const region = current();
     if (
       region && record.loop && !dragging && state === State.PLAYING &&
-      crossedEnd({ previous, current: time, end: region.end, elapsed, rate: rate() })
+      crossedEnd({ previous, current: time, end: region.end, elapsed, rate: record.rate })
     ) {
       repeat(region);
       return;
@@ -264,7 +260,7 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
       const region = current();
       if (region && record.loop) seek(region.start);
     }
-    if (next === State.PLAYING && player?.getPlaybackRate() !== rate()) rateSync?.apply(rate(), performance.now());
+    if (next === State.PLAYING && player?.getPlaybackRate() !== record.rate) rateSync?.apply(record.rate, performance.now());
     if (next === State.ENDED && record.loop) {
       const region = current();
       if (region && region.end >= duration - 1) repeat(region);
@@ -302,9 +298,9 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     renderTime();
     renderPlay();
     renderVolume();
-    ui.speed.textContent = formatRate(rate());
-    ui.slower.disabled = !ready || rate() <= MIN_RATE;
-    ui.faster.disabled = !ready || rate() >= MAX_RATE;
+    ui.speed.textContent = formatRate(record.rate);
+    ui.slower.disabled = !ready || record.rate <= MIN_RATE;
+    ui.faster.disabled = !ready || record.rate >= MAX_RATE;
     ui.mark.disabled = !usable();
     ui.loop.setAttribute('aria-pressed', String(record.loop));
     ui.undo.hidden = !deleted;
@@ -322,12 +318,10 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
         const label = document.createElement('span');
         const name = document.createElement('b');
         const range = document.createElement('small');
-        const speed = document.createElement('em');
         name.textContent = `${title(region)} ${region.name}`.trim();
         range.textContent = `${formatTime(region.start)} – ${formatTime(region.end)}`;
-        speed.textContent = formatRate(region.rate);
         label.append(name, range);
-        button.append(label, speed);
+        button.append(label);
         button.dataset.region = region.id;
         if (region.id === record.currentId) button.setAttribute('aria-current', 'true');
         button.addEventListener('click', () => jump(region.start));
@@ -374,8 +368,9 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     const shown = duration > 0 ? record.markers.filter((marker) => marker.time <= duration) : [];
     for (const [id, badge] of badges) {
       if (shown.some((marker) => marker.id === id)) continue;
-      badge.remove();
+      // 초점이 있던 번호를 떼면 blur가 바로 와서 이 함수가 또 불린다. 먼저 목록에서 빼야 두 번 떼지 않는다.
       badges.delete(id);
+      badge.remove();
     }
     shown.forEach((marker, index) => {
       let badge = badges.get(marker.id);
@@ -524,8 +519,8 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   on(ui.restart, 'click', restart);
   on(ui.loop, 'click', toggleLoop);
   on(ui.mark, 'click', mark);
-  on(ui.slower, 'click', () => setRate(stepRate(rate(), -1)));
-  on(ui.faster, 'click', () => setRate(stepRate(rate(), 1)));
+  on(ui.slower, 'click', () => setRate(stepRate(record.rate, -1)));
+  on(ui.faster, 'click', () => setRate(stepRate(record.rate, 1)));
   on(ui.mute, 'click', toggleMute);
   on(ui.volume, 'input', () => {
     Object.assign(volume, { level: ui.volume.valueAsNumber, muted: false });
@@ -552,7 +547,7 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     { signal },
   );
   on(ui.undo, 'click', undoRemove);
-  on(ui.remove, 'click', removeMarker);
+  on(ui.remove, 'click', () => removeMarker(activeId));
 
   on(ui.name, 'change', () => {
     const marker = record.markers.find(({ id }) => id === record.currentId);
@@ -584,7 +579,7 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   function createBadge(id: string) {
     const badge = document.createElement('button');
     badge.className = 'marker';
-    badge.title = '누르면 이동, 끌면 옮기기';
+    badge.title = '누르면 이동, 끌면 옮기기, 우클릭하면 지우기';
     let offset = 0;
     let startX = 0;
     let moved = false;
@@ -615,13 +610,16 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
       if (moved) finishMove(id);
       else jump(markerTime());
     });
+    on(badge, 'contextmenu', (event) => {
+      event.preventDefault();
+      // 휴대폰에서 끌다가 오래 눌러도 이 이벤트가 온다.
+      if (dragging !== id || !moved) removeMarker(id);
+    });
     on(badge, 'keydown', (event) => {
       const direction = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
       if (event.key === 'Enter') jump(markerTime());
-      else if (event.key === 'Delete') {
-        activeId = id;
-        removeMarker();
-      } else if (direction !== 0 && event.shiftKey) {
+      else if (event.key === 'Delete') removeMarker(id);
+      else if (direction !== 0 && event.shiftKey) {
         activeId = id;
         move(markerTime() + direction * 0.1);
         finishMove(id);
@@ -649,8 +647,8 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     KeyS: toggleMute,
     ArrowLeft: () => step(-1),
     ArrowRight: () => step(1),
-    ArrowDown: () => ready && setRate(stepRate(rate(), -1)),
-    ArrowUp: () => ready && setRate(stepRate(rate(), 1)),
+    ArrowDown: () => ready && setRate(stepRate(record.rate, -1)),
+    ArrowUp: () => ready && setRate(stepRate(record.rate, 1)),
   };
   document.addEventListener(
     'keydown',
@@ -692,7 +690,7 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
       if (signal.aborted || !player) return;
       ready = true;
       rateSync = new RateSync(player);
-      rateSync.apply(rate(), performance.now());
+      rateSync.apply(record.rate, performance.now());
       applyVolume();
       onStateChange(state);
       tick();
