@@ -76,3 +76,15 @@ export function loadVolume(store: Store): Volume {
 }
 
 export const saveVolume = (store: Store, volume: Volume) => write(store, VOLUME_KEY, volume);
+
+/** 브라우저가 저장소를 막으면 접근만 해도 오류가 나므로, 항상 실패하는 저장소로 바꿔 화면에서 알린다. */
+export function safeLocalStorage(): Store {
+  try {
+    return window.localStorage;
+  } catch {
+    const blocked = () => {
+      throw new Error('저장소를 쓸 수 없다');
+    };
+    return { getItem: blocked, setItem: blocked };
+  }
+}

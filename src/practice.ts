@@ -1,6 +1,7 @@
 import { MAX_RATE, MIN_RATE, formatRate, stepRate } from './rate';
 import { crossedEnd, markEnd, markStart, moveEnd, moveStart, nextName, rangeFrom, type Section } from './section';
-import { loadRecord, loadVolume, saveRecord, saveVolume } from './storage';
+import { ticksFor } from './scale';
+import { loadRecord, loadVolume, safeLocalStorage, saveRecord, saveVolume } from './storage';
 import { layoutTags } from './tag-layout';
 import { formatTime } from './time';
 import { State, createPlayer, describeError, type YouTubePlayer } from './youtube-player';
@@ -9,6 +10,8 @@ const TICK = 50;
 /** 이동 명령을 보낸 직후에는 플레이어가 옛 위치를 알려줄 수 있어 이 시간 동안 끝점 판정을 쉰다. */
 const SEEK_SETTLE = 400;
 const SKIP = 5;
+/** style.css의 .grip 너비와 같다. */
+const GRIP_WIDTH = 18;
 
 type Edge = 'start' | 'end';
 
@@ -16,7 +19,6 @@ const root = document.querySelector<HTMLElement>('#practice')!;
 const $ = <T extends Element = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
 
 const ui = {
-  title: $('.title'),
   video: $('.video'),
   list: $('.sections'),
   add: $<HTMLButtonElement>('.add'),
@@ -30,8 +32,9 @@ const ui = {
   tags: { start: $('.tag.a'), end: $('.tag.z') },
   head: $('.head'),
   now: $('.t.cur'),
-  zero: $('.t.zero'),
-  total: $('.t.total'),
+  labels: $('.labels'),
+  blocks: $('.blocks'),
+  ticks: { outside: $('.ticks .outside'), inside: $('.ticks .inside') },
   markStart: $<HTMLButtonElement>('.mark-start'),
   markEnd: $<HTMLButtonElement>('.mark-end'),
   restart: $<HTMLButtonElement>('.restart'),
@@ -45,7 +48,7 @@ const ui = {
 };
 
 /** 영상 하나로 연습을 시작한다. 돌려준 함수를 부르면 플레이어와 이벤트를 모두 정리한다. */
-export function openPractice(videoId: string): () => void {
+export function openPractice(videoId: string, onTitle: (title: string) => void): () => void {
   const store = safeLocalStorage();
   const record = loadRecord(store, videoId);
   const volume = loadVolume(store);
@@ -238,10 +241,7 @@ export function openPractice(videoId: string): () => void {
       if (section && section.end >= duration - 1) repeat(section);
     }
     const title = player?.getVideoData?.()?.title;
-    if (title) {
-      ui.title.textContent = title;
-      document.title = `${title} | Gear Gap`;
-    }
+    if (title) onTitle(title);
     renderPlay();
   }
 
@@ -325,7 +325,7 @@ export function openPractice(videoId: string): () => void {
     const section = current();
     const visible = section !== null && duration > 0;
     ui.seek.classList.toggle('has-range', visible);
-    ui.total.textContent = duration > 0 ? formatTime(duration) : '';
+    renderScale(section);
     if (!section || !visible) return;
 
     const left = Math.min(section.start / duration, 1);
@@ -357,6 +357,49 @@ export function openPractice(videoId: string): () => void {
     ui.tags.end.style.left = `${tags.end}px`;
   }
 
+  /** 눈금과 저장한 다른 구간을 그려 막대에서 어디쯤인지 알아보게 한다. */
+  function renderScale(section: Section | null) {
+    const width = ui.seek.clientWidth;
+    const height = ui.seek.clientHeight;
+    const lines = { inside: '', outside: '' };
+    const labels = duration > 0 ? [label(0, 'first')] : [];
+    for (const tick of ticksFor(duration, width)) {
+      const x = Math.round((tick.time / duration) * width) + 0.5;
+      const inside = section !== null && tick.time > section.start && tick.time < section.end;
+      lines[inside ? 'inside' : 'outside'] += `M${x} ${height}v${tick.labeled ? -16 : -7}`;
+      if (tick.labeled) labels.push(label(tick.time, ''));
+    }
+    if (duration > 0) labels.push(label(duration, 'last'));
+    ui.ticks.inside.setAttribute('d', lines.inside);
+    ui.ticks.outside.setAttribute('d', lines.outside);
+    ui.labels.replaceChildren(...labels);
+
+    ui.blocks.replaceChildren(
+      ...record.sections
+        .filter((other) => other !== section && duration > 0 && other.start < duration)
+        .map((other) => {
+          const block = document.createElement('span');
+          const share = (Math.min(other.end, duration) - other.start) / duration;
+          block.style.left = `${(other.start / duration) * 100}%`;
+          block.style.width = `${share * 100}%`;
+          // 바로 앞이 지금 구간이면 끝 손잡이에 가리는 만큼 이름을 민다.
+          const covered = section ? ((section.end - other.start) / duration) * width + GRIP_WIDTH : 0;
+          const indent = covered > 0 && other.start >= section!.start ? covered : 0;
+          block.style.paddingLeft = `${indent + 8}px`;
+          if (share * width - indent > 40) block.textContent = other.name;
+          return block;
+        }),
+    );
+  }
+
+  function label(at: number, className: string) {
+    const span = document.createElement('span');
+    span.className = `t ${className}`;
+    span.textContent = formatTime(at);
+    span.style.left = `${(at / duration) * 100}%`;
+    return span;
+  }
+
   function renderTime() {
     const ratio = duration > 0 ? Math.min(time / duration, 1) : 0;
     ui.head.style.left = `${ratio * 100}%`;
@@ -367,9 +410,12 @@ export function openPractice(videoId: string): () => void {
     const half = ui.now.offsetWidth / 2;
     const x = Math.min(Math.max(ratio * width, half), width - half);
     ui.now.style.left = `${x}px`;
-    // 현재 시간이 양 끝 시간과 겹치면 양 끝 시간을 숨긴다.
-    ui.zero.style.visibility = x - half < ui.zero.offsetWidth + 6 ? 'hidden' : '';
-    ui.total.style.visibility = x + half > width - ui.total.offsetWidth - 6 ? 'hidden' : '';
+    // 현재 시간과 겹치는 눈금 숫자는 숨긴다.
+    const box = ui.now.getBoundingClientRect();
+    for (const other of ui.labels.children as HTMLCollectionOf<HTMLElement>) {
+      const { left, right } = other.getBoundingClientRect();
+      other.style.visibility = left < box.right + 6 && right > box.left - 6 ? 'hidden' : '';
+    }
   }
 
   function renderPlay() {
@@ -542,7 +588,6 @@ export function openPractice(videoId: string): () => void {
   resize.observe(ui.seek);
   const timer = setInterval(tick, TICK);
 
-  ui.title.textContent = '';
   const mount = document.createElement('div');
   ui.video.replaceChildren(mount);
   renderAll();
@@ -577,14 +622,3 @@ export function openPractice(videoId: string): () => void {
   };
 }
 
-/** 브라우저가 저장소를 막으면 접근만 해도 오류가 나므로, 항상 실패하는 저장소로 바꿔 화면에서 알린다. */
-function safeLocalStorage(): Pick<Storage, 'getItem' | 'setItem'> {
-  try {
-    return window.localStorage;
-  } catch {
-    const blocked = () => {
-      throw new Error('저장소를 쓸 수 없다');
-    };
-    return { getItem: blocked, setItem: blocked };
-  }
-}

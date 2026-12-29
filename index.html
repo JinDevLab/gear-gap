@@ -26,14 +26,33 @@
           </div>
           <p class="error" id="url-error" role="alert" hidden></p>
         </form>
+        <nav class="start-books" aria-labelledby="start-books-title" hidden>
+          <h2 id="start-books-title">북마크</h2>
+          <ul></ul>
+        </nav>
       </div>
     </main>
 
     <main id="practice" hidden>
+      <aside class="books" id="books" aria-label="북마크">
+        <a class="logo" href="/" data-home>Gear Gap</a>
+        <form class="book-add" novalidate>
+          <input type="url" autocomplete="off" aria-label="북마크할 유튜브 링크" placeholder="유튜브 링크 추가" />
+          <button aria-label="북마크에 추가하고 열기" title="북마크에 추가하고 열기"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
+        </form>
+        <p class="book-error" role="alert" hidden></p>
+        <h2>북마크</h2>
+        <p class="book-empty">자주 연습할 영상을 저장해두면 여기서 바로 오갈 수 있어</p>
+        <ul class="book-list"></ul>
+        <button class="book-undo" hidden>지운 북마크 되돌리기</button>
+      </aside>
+      <button class="scrim" aria-label="북마크 닫기" hidden></button>
+
       <header class="bar">
+        <button class="books-open" aria-label="북마크 열기" aria-controls="books" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
         <a class="logo" href="/" data-home>Gear Gap</a>
         <p class="title"></p>
-        <a href="/" data-home>다른 영상 열기</a>
+        <button class="save"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z" /></svg>북마크</button>
       </header>
 
       <div class="stage">
@@ -50,18 +69,25 @@
           <input class="name" aria-label="구간 이름" title="눌러서 이름 바꾸기" maxlength="40" autocomplete="off" hidden />
           <span class="status"></span>
           <button class="remove" hidden>구간 지우기</button>
+          <div class="rate">
+            <span class="rate-label">속도</span>
+            <button class="ic slower" aria-label="5% 느리게" title="5% 느리게, 단축키 -"><svg viewBox="0 0 24 24"><path d="M6 12h12" /></svg></button>
+            <span class="speed" aria-live="polite" aria-label="재생 속도"></span>
+            <button class="ic faster" aria-label="5% 빠르게" title="5% 빠르게, 단축키 +"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
+          </div>
         </div>
         <div class="seek">
+          <div class="blocks" aria-hidden="true"></div>
           <div class="range">
             <button class="grip a" role="slider" aria-label="시작점"></button>
             <button class="grip z" role="slider" aria-label="끝점"></button>
           </div>
+          <svg class="ticks" aria-hidden="true"><path class="outside" /><path class="inside" /></svg>
           <span class="tag a"></span>
           <span class="tag z"></span>
           <span class="head"></span>
-          <span class="t zero">0:00</span>
+          <div class="labels" aria-hidden="true"></div>
           <span class="t cur">0:00</span>
-          <span class="t total"></span>
         </div>
         <div class="ctl">
           <div class="left">
@@ -83,11 +109,6 @@
                 <svg class="on" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5" /></svg>
               </button>
               <input type="range" min="0" max="100" step="1" aria-label="음량" />
-            </div>
-            <div class="rate">
-              <button class="ic slower" aria-label="5% 느리게" title="5% 느리게, 단축키 -"><svg viewBox="0 0 24 24"><path d="M6 12h12" /></svg></button>
-              <span class="speed" aria-live="polite" aria-label="재생 속도"></span>
-              <button class="ic faster" aria-label="5% 빠르게" title="5% 빠르게, 단축키 +"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
             </div>
           </div>
         </div>

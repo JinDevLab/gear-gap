@@ -1,4 +1,5 @@
 import './style.css';
+import { createBookmarkPanel } from './bookmark-panel';
 import { openPractice } from './practice';
 import { isVideoId, parseVideoId } from './youtube-url';
 
@@ -8,6 +9,7 @@ const form = document.querySelector<HTMLFormElement>('#open')!;
 const input = document.querySelector<HTMLInputElement>('#url')!;
 const error = document.querySelector<HTMLElement>('#url-error')!;
 
+const bookmarks = createBookmarkPanel((videoId) => go(`/?v=${videoId}`));
 let close: (() => void) | null = null;
 
 /** 주소의 ?v=영상ID로 화면을 정한다. 연습 화면을 새로고침하거나 즐겨찾기해도 같은 영상이 열린다. */
@@ -19,9 +21,9 @@ function route() {
   start.hidden = practicing;
   practice.hidden = !practicing;
   document.body.classList.toggle('practicing', practicing);
-  document.title = 'Gear Gap';
   scrollTo(0, 0);
-  if (practicing) close = openPractice(videoId);
+  bookmarks.setVideo(practicing ? videoId : null);
+  if (practicing) close = openPractice(videoId, bookmarks.setYoutubeTitle);
 }
 
 function go(url: string) {
