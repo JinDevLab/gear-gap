@@ -100,7 +100,6 @@ body.practicing { background: var(--deep); }
 .keys dt { display: flex; gap: 4px; }
 .keys dd { margin: 0; }
 .keys kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: rgb(159 201 211 / .18); color: #fff; font: inherit; font-size: 14px; font-weight: 600; line-height: 23px; text-align: center; }
-.keys p { margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--soft); }
 #practice .keys-close { display: grid; place-content: center; width: 36px; height: 36px; margin-right: -8px; border-radius: 50%; }
 #practice .keys-close:hover { background: rgb(159 201 211 / .15); }
 .keys-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }

@@ -11,6 +11,8 @@ import { State, createPlayer, describeError, reportsTime, type YouTubePlayer } f
 const TICK = 50;
 /** 이동 명령을 보낸 직후에는 플레이어가 옛 위치를 알려줄 수 있어 이 시간 동안 끝점 판정을 쉰다. */
 const SEEK_SETTLE = 400;
+/** Tab을 누르고 이 시간(ms) 안에 유튜브로 넘어간 초점은 키보드로 옮긴 것으로 본다. */
+const TAB_SETTLE = 200;
 /** 왼쪽·오른쪽 방향키로 움직이는 시간(초) */
 const SKIP = 5;
 /** 마커를 지나고 이 시간 안에 이전 마커로 가면 하나 더 앞으로 간다. */
@@ -84,6 +86,9 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   let sampledAt = performance.now();
   let settleUntil = 0;
   let volumeTouchedAt = 0;
+  let tabbedAt = -Infinity;
+  /** Tab 키로 유튜브 플레이어 안에 들어가 있다. */
+  let keyboardInPlayer = false;
   /** 끌고 있는 마커, 또는 막대를 훑는 중이면 'head' */
   let dragging: string | null = null;
   /** 마지막으로 고른 마커. 지우기 버튼이 가리킨다. */
@@ -253,7 +258,19 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
 
   // ---------- 재생 위치 확인 ----------
 
+  /**
+   * 유튜브 화면을 누르면 키 입력이 유튜브로 가서 방향키가 10초씩 움직이고 우리 단축키가 듣지 않는다.
+   * Tab 키로 유튜브 버튼을 고르는 사람은 방해하지 않게, Tab을 누른 직후에 넘어간 초점은 그대로 둔다.
+   */
+  function reclaimKeys() {
+    const focused = document.activeElement;
+    if (!(focused instanceof HTMLIFrameElement)) keyboardInPlayer = false;
+    else if (performance.now() - tabbedAt < TAB_SETTLE) keyboardInPlayer = true;
+    else if (!keyboardInPlayer) focused.blur();
+  }
+
   function tick() {
+    reclaimKeys();
     if (!player || !ready) return;
     const now = performance.now();
 
@@ -731,6 +748,7 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     'keydown',
     (event) => {
       if (event.key === 'Escape') toggleKeys(false);
+      if (event.key === 'Tab') tabbedAt = performance.now();
       const target = event.target as Element;
       const action = shortcuts[event.code];
       if (!action || event.ctrlKey || event.metaKey || event.altKey || target.closest('input')) return;
