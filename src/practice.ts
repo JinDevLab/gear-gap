@@ -6,7 +6,7 @@ import { loadRecord, loadVolume, loadWaveform, safeLocalStorage, saveRecord, sav
 import { canShareTabAudio, onTabAudioChange, readLevel, shareTabAudio, tabAudioState } from './tab-audio';
 import { formatTime } from './time';
 import { WaveRecorder, completeIfHeard, createWaveform, toBars } from './waveform';
-import { State, createPlayer, describeError, type YouTubePlayer } from './youtube-player';
+import { State, createPlayer, describeError, reportsTime, type YouTubePlayer } from './youtube-player';
 
 const TICK = 50;
 /** 이동 명령을 보낸 직후에는 플레이어가 옛 위치를 알려줄 수 있어 이 시간 동안 끝점 판정을 쉰다. */
@@ -275,6 +275,10 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     const refused = state === State.PLAYING ? rateSync?.check(now) : null;
     if (refused) rememberRate(refused);
     if (now < settleUntil || !started) return;
+    if (!reportsTime(state)) {
+      sampledAt = now;
+      return;
+    }
 
     const previous = time;
     const elapsed = (now - sampledAt) / 1000;

@@ -81,6 +81,14 @@ export async function createPlayer(element: HTMLElement, videoId: string, events
   });
 }
 
+/**
+ * 플레이어가 알려주는 재생 위치를 믿어도 되는지 본다.
+ * 재생을 시작하기 전에 여러 번 이동하면 실제로는 마지막 위치에서 시작하면서도 첫 위치를 계속 알려준다.
+ */
+export function reportsTime(state: number): boolean {
+  return state === State.PLAYING || state === State.PAUSED || state === State.ENDED;
+}
+
 export function describeError(code: number): string {
   switch (code) {
     case 2:
