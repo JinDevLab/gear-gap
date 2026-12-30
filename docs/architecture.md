@@ -24,7 +24,7 @@
 - `src/style.css`: 스타일. 조작부는 창이 아니라 자기 너비에 맞춰 바뀐다(컨테이너 쿼리).
 - `src/images/`: GPT로 만든 장비 더미, 손잡이, 발판 스위치 그림
 - `design/mockup.html`: 처음 확정한 화면 시안. 이후 바뀐 부분은 반영하지 않는다. 사이트에 포함되지 않는다.
-- `public/favicon.svg`: 탭 아이콘. 로고와 같은 그림이고, 화면의 로고는 `index.html`의 `#logo`다.
+- `public/favicon.svg`: 탭 아이콘. 로고와 같은 배치지만 16px에서 읽히게 따로 그렸다. 화면의 로고는 `index.html`의 `#logo`다.
 - `.github/workflows/deploy.yml`: `v` 태그를 올리면 검사하고 배포한다.
 - `.github/workflows/ci.yml`: `claude/` 브랜치를 올리면 `npm run check`를 돌린다.
 

@@ -6,7 +6,7 @@
   --nickel: #c8c8c8;
   --steel: #cccccc;
   --soft: #a6a6a6;
-  /* 반복 중이라는 표시와 로고에만 쓴다 */
+  /* 반복 중이라는 표시에만 쓴다 */
   --loop: #f4c430;
   /* 영역의 색. 번호 순서대로 돌려 쓴다 */
   --region-1: #3f9c94;
@@ -25,7 +25,7 @@ button { cursor: pointer; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
 ul { list-style: none; }
-.logo { display: inline-flex; align-items: center; gap: .36em; font: 400 32px/1 var(--display); text-decoration: none; white-space: nowrap; }
+.logo { display: inline-flex; align-items: center; gap: .38em; font: 600 32px/1 Outfit, "IBM Plex Sans KR", sans-serif; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; }
 .logo svg { flex: none; width: 1.35em; height: 1.35em; }
 
 [hidden] { display: none !important; }
@@ -86,7 +86,7 @@ ul { list-style: none; }
 #practice .book-head button[aria-pressed="true"] { background: #3d3d3d; color: #fff; }
 .book-fold svg { width: 18px; height: 18px; }
 .books svg { width: 20px; height: 20px; }
-.books .logo svg { width: 1.45em; height: 1.45em; }
+.books .logo svg { width: 1.35em; height: 1.35em; }
 .book-add { display: flex; flex: none; border-radius: 10px; background: rgb(255 255 255 / .1); }
 .book-add input { flex: 1; min-width: 0; height: 44px; padding: 0 0 0 12px; border: 0; border-radius: 10px; background: none; }
 .book-add input::placeholder { color: var(--soft); }
