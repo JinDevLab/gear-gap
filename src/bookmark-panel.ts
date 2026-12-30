@@ -76,17 +76,21 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
     else update((latest) => renameBookmark(latest, id, title));
   }
 
-  function linkTo(bookmark: Bookmark) {
-    const link = document.createElement('a');
-    link.href = `?v=${bookmark.videoId}`;
+  function thumbnail(bookmark: Bookmark) {
     const image = document.createElement('img');
-    const title = document.createElement('span');
     image.src = thumbnailOf(bookmark.videoId);
     image.alt = '';
     image.loading = 'lazy';
+    return image;
+  }
+
+  function linkTo(bookmark: Bookmark) {
+    const link = document.createElement('a');
+    link.href = `?v=${bookmark.videoId}`;
+    const title = document.createElement('span');
     title.textContent = bookmark.title || '제목 불러오는 중';
     link.title = title.textContent;
-    link.append(image, title);
+    link.append(thumbnail(bookmark), title);
     link.addEventListener('click', (event) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
@@ -118,7 +122,7 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
         if (event.key === 'Escape') finishEdit(bookmark.videoId, null);
       });
       input.addEventListener('blur', () => finishEdit(bookmark.videoId, input.value));
-      item.append(input);
+      item.append(thumbnail(bookmark), input);
       return item;
     }
     const link = linkTo(bookmark);

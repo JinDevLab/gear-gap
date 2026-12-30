@@ -41,6 +41,8 @@ const $ = <T extends Element = HTMLElement>(selector: string) => root.querySelec
 const ui = {
   video: $('.video'),
   list: $('.regions'),
+  regionCount: $('.region-count'),
+  noRegions: $('.no-regions'),
   saveError: $('.save-error'),
   keys: $('.keys'),
   keysOpen: $<HTMLButtonElement>('.keys-open'),
@@ -429,8 +431,11 @@ export function openPractice(videoId: string, onTitle: (title: string, author: s
 
   function renderList() {
     const focusedId = (document.activeElement as HTMLElement | null)?.dataset.region;
+    const regions = regionsOf(record.markers);
+    ui.regionCount.textContent = regions.length ? String(regions.length) : '';
+    ui.noRegions.hidden = regions.length > 0;
     ui.list.replaceChildren(
-      ...regionsOf(record.markers).map((region) => {
+      ...regions.map((region) => {
         const item = document.createElement('li');
         const button = document.createElement('button');
         const label = document.createElement('span');
