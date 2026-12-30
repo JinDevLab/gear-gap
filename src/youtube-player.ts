@@ -76,7 +76,8 @@ export async function createPlayer(element: HTMLElement, videoId: string, events
     width: '100%',
     height: '100%',
     videoId,
-    playerVars: { playsinline: 1, rel: 0, origin: location.origin },
+    // 이동할 때마다 유튜브 막대가 몇 초씩 떠서 영상 아래쪽 타브를 가리므로 끈다.
+    playerVars: { playsinline: 1, rel: 0, controls: 0, origin: location.origin },
     events,
   });
 }
