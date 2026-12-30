@@ -369,6 +369,7 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     ui.faster.disabled = !ready || record.rate >= MAX_RATE;
     ui.mark.disabled = !usable();
     ui.loop.setAttribute('aria-pressed', String(record.loop));
+    root.classList.toggle('looping', record.loop && current() !== null);
   }
 
   const title = (region: Region) => `${region.number}~${region.number + 1}`;
