@@ -8,6 +8,8 @@
 - `src/main.ts`: 링크 입력과 화면 전환. 주소가 `/?v=영상ID`면 연습 화면을 연다.
 - `src/practice.ts`: 연습 화면. 재생 위치 확인, 영역 반복, 입력 처리, 화면 갱신
 - `src/bookmark-panel.ts`: 왼쪽 북마크 목록, 첫 화면의 북마크, 연습 화면 헤더의 제목·채널·썸네일
+- `src/backup.ts`: 기록을 파일 내용으로 만들고, 불러온 파일을 지금 기록과 합치고 되돌린다.
+- `src/backup-panel.ts`: 내보내기와 불러오기 버튼, 결과 안내
 - `src/bookmarks.ts`: 북마크 추가, 이름 바꾸기, 지우기, 정렬, 저장
 - `src/youtube-player.ts`: 유튜브 IFrame Player API를 불러오고 오류 코드를 안내 문구로 바꾼다.
 - `src/marker.ts`: 마커와 영역 계산, 끝점 통과 판정
@@ -26,7 +28,7 @@
 - `.github/workflows/deploy.yml`: `v` 태그를 올리면 검사하고 배포한다.
 - `.github/workflows/ci.yml`: `claude/` 브랜치를 올리면 `npm run check`를 돌린다.
 
-`practice.ts`, `bookmark-panel.ts`, `main.ts`, `youtube-player.ts`, `tab-audio.ts`를 뺀 모듈은 화면과 플레이어를 모르는 순수 계산이고, 같은 이름의 `.test.ts`가 있다.
+`practice.ts`, `bookmark-panel.ts`, `backup-panel.ts`, `main.ts`, `youtube-player.ts`, `tab-audio.ts`를 뺀 모듈은 화면과 플레이어를 모르는 순수 계산이고, 같은 이름의 `.test.ts`가 있다.
 
 ## 반복이 도는 방식
 

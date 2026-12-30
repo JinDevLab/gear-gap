@@ -37,8 +37,12 @@
           </div>
           <p class="error" id="url-error" role="alert" hidden></p>
         </form>
-        <nav class="start-books" aria-labelledby="start-books-title" hidden>
-          <h2 id="start-books-title">북마크</h2>
+        <nav class="start-books" aria-label="북마크">
+          <div class="start-head">
+            <h2>북마크</h2>
+            <button class="backup-import" title="다른 PC에서 내보낸 파일 불러오기">기록 불러오기</button>
+          </div>
+          <div class="backup-note" role="status" hidden></div>
           <ul></ul>
         </nav>
       </div>
@@ -63,6 +67,13 @@
         <p class="book-empty">자주 연습할 영상을 저장해두면 여기서 바로 오갈 수 있어</p>
         <ul class="book-list"></ul>
         <button class="book-undo" hidden>지운 북마크 되돌리기</button>
+        <div class="backup">
+          <div class="backup-note" role="status" hidden></div>
+          <div class="backup-buttons">
+            <button class="backup-export" title="북마크, 마커, 속도, 파형을 파일로 저장"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 14v6h14v-6" /></svg>내보내기</button>
+            <button class="backup-import" title="다른 PC에서 내보낸 파일 불러오기"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 14v6h14v-6" /></svg>불러오기</button>
+          </div>
+        </div>
       </aside>
       <button class="scrim" aria-label="북마크 닫기" hidden></button>
 

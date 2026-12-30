@@ -52,7 +52,11 @@ ul { list-style: none; }
 .screw { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(var(--turn, 40deg), transparent 43%, #636363 43% 57%, transparent 57%), var(--nickel); box-shadow: 0 0 0 1px #878787; }
 
 .start-books { margin-top: 24px; max-width: var(--room); }
+.start-head { display: flex; align-items: center; gap: 14px; min-height: 26px; }
 .start-books h2 { font-size: 16px; font-weight: 500; }
+.start-head button { padding: 0; border: 0; background: none; color: var(--soft); font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.start-head button:hover { color: #fff; }
+.start-books .backup-note { max-width: 440px; margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: rgb(255 255 255 / .08); }
 .start-books ul { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
 .start-books a { display: flex; align-items: center; gap: 14px; width: 340px; max-width: 100%; padding: 8px; font-size: 15px; border-radius: 12px; background: rgb(255 255 255 / .08); font-weight: 500; text-decoration: none; }
 .start-books a:hover { background: rgb(255 255 255 / .16); }
@@ -120,6 +124,22 @@ ul { list-style: none; }
 }
 @media (hover: hover) { .book-list li:not(:hover, :focus-within) button { opacity: 0; } }
 #practice .book-undo { align-self: flex-start; padding: 10px 12px; color: var(--steel); }
+/* 기록 옮기기. 목록이 길어도 칸 맨 아래에 붙어 있다 */
+.backup { position: sticky; bottom: -16px; margin: auto -12px -16px; padding: 12px; border-top: 1px solid #3a3a3a; background: #1f1f1f; }
+.backup-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#practice .backup-buttons button { display: flex; align-items: center; justify-content: center; gap: 7px; height: 38px; border-radius: 9px; background: rgb(255 255 255 / .1); font-size: 14px; }
+#practice .backup-buttons button:hover { background: rgb(255 255 255 / .2); }
+.backup-buttons svg { width: 17px; height: 17px; }
+.backup .backup-note { margin-bottom: 12px; padding: 0 4px; }
+.backup-note { display: flex; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--soft); }
+.backup-note div { flex: 1; min-width: 0; }
+.backup-note b { display: block; color: #fff; font-weight: 500; }
+.backup-note span { display: block; }
+.backup-note button { border: 0; background: none; color: inherit; }
+.backup-note .backup-undo { padding: 4px 0; color: var(--guard); text-decoration: underline; text-underline-offset: 4px; }
+.backup-note .backup-close { display: grid; place-content: center; flex: none; width: 28px; height: 28px; padding: 0; }
+.backup-note button:hover { color: #fff; }
+.backup-close svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 #practice .scrim { position: fixed; inset: 0; z-index: 4; background: rgb(0 0 0 / .5); }
 
 /* 헤더 */

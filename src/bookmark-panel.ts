@@ -35,7 +35,7 @@ const ui = {
   author: $('.author'),
   authorName: $('.author span'),
   save: $<HTMLButtonElement>('.save'),
-  startBox: $('.start-books'),
+  startTitle: $('.start-books h2'),
   startList: $('.start-books ul'),
 };
 
@@ -50,7 +50,7 @@ const YOUTUBE_ICON =
 const thumbnailOf = (videoId: string) => `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
 
 /** 북마크 목록과 연습 화면의 제목을 맡는다. 제목은 북마크에서 고친 이름을 먼저 쓴다. */
-export function createBookmarkPanel(open: (videoId: string) => void) {
+export function createBookmarkPanel(open: (videoId: string) => void, onEdit: () => void) {
   const store = safeLocalStorage();
   let bookmarks = loadBookmarks(store);
   let view = loadBookmarkView(store);
@@ -64,6 +64,11 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
 
   /** 다른 탭에서 저장한 북마크를 덮어쓰지 않게 항상 최신 목록에서 고친다. */
   function update(change: (latest: Bookmark[]) => Bookmark[]) {
+    onEdit();
+    write(change);
+  }
+
+  function write(change: (latest: Bookmark[]) => Bookmark[]) {
     bookmarks = change(loadBookmarks(store));
     showError(saveBookmarks(store, bookmarks) ? '' : '브라우저가 저장을 막아서 북마크를 저장하지 못했어.');
     render();
@@ -178,7 +183,7 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
     ui.fold.title = foldAction;
     ui.empty.hidden = bookmarks.length > 0;
     ui.undo.hidden = !deleted;
-    ui.startBox.hidden = bookmarks.length === 0;
+    ui.startTitle.hidden = bookmarks.length === 0;
     ui.startList.replaceChildren(
       ...sorted.map((bookmark) => {
         const item = document.createElement('li');
@@ -258,6 +263,14 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
   });
 
   return {
+    /** 저장소의 북마크가 통째로 바뀌었을 때 부른다. */
+    reload() {
+      deleted = null;
+      bookmarks = loadBookmarks(store);
+      render();
+    },
+    isDrawerOpen: () => ui.panel.classList.contains('opened'),
+    toggleDrawer,
     setVideo(id: string | null) {
       videoId = id;
       youtubeTitle = '';
@@ -273,7 +286,7 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
       youtubeTitle = title;
       author = channel;
       const saved = current();
-      if (saved && !saved.title) update((latest) => renameBookmark(latest, saved.videoId, title));
+      if (saved && !saved.title) write((latest) => renameBookmark(latest, saved.videoId, title));
       else if (!editing) render();
     },
   };
