@@ -52,7 +52,14 @@
           <button aria-label="북마크에 추가하고 열기" title="북마크에 추가하고 열기"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
         </form>
         <p class="book-error" role="alert" hidden></p>
-        <h2>북마크</h2>
+        <div class="book-head">
+          <h2>북마크</h2>
+          <div class="book-sort" role="group" aria-label="북마크 순서">
+            <button data-sort="added">추가순</button>
+            <button data-sort="title">제목순</button>
+          </div>
+          <button class="book-fold"><svg viewBox="0 0 24 24"><path d="M4 5h16v9H4zM4 19h16" /></svg></button>
+        </div>
         <p class="book-empty">자주 연습할 영상을 저장해두면 여기서 바로 오갈 수 있어</p>
         <ul class="book-list"></ul>
         <button class="book-undo" hidden>지운 북마크 되돌리기</button>

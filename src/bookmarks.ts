@@ -6,9 +6,19 @@ export interface Bookmark {
   title: string;
 }
 
+export type BookmarkSort = 'added' | 'title';
+
+/** 왼쪽 목록을 보는 방식 */
+export interface BookmarkView {
+  sort: BookmarkSort;
+  /** 썸네일을 접고 제목만 본다. */
+  folded: boolean;
+}
+
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 export const BOOKMARKS_KEY = 'gear-gap:bookmarks';
+export const BOOKMARK_VIEW_KEY = 'gear-gap:bookmark-view';
 
 export function loadBookmarks(store: Store): Bookmark[] {
   try {
@@ -29,6 +39,31 @@ export function saveBookmarks(store: Store, bookmarks: readonly Bookmark[]): boo
   } catch {
     return false;
   }
+}
+
+export function loadBookmarkView(store: Store): BookmarkView {
+  try {
+    const data = JSON.parse(store.getItem(BOOKMARK_VIEW_KEY) ?? 'null') as Partial<BookmarkView> | null;
+    return { sort: data?.sort === 'title' ? 'title' : 'added', folded: data?.folded === true };
+  } catch {
+    return { sort: 'added', folded: false };
+  }
+}
+
+/** 보는 방식은 저장하지 못해도 지금 화면에서는 그대로 쓸 수 있어 알리지 않는다. */
+export function saveBookmarkView(store: Store, view: BookmarkView) {
+  try {
+    store.setItem(BOOKMARK_VIEW_KEY, JSON.stringify(view));
+  } catch {
+    // 다음에 열면 처음 상태로 돌아간다.
+  }
+}
+
+const byTitle = new Intl.Collator('ko', { numeric: true });
+
+/** 저장한 순서는 바꾸지 않고 보여줄 순서만 만든다. 제목은 괄호까지 보이는 그대로 비교한다. */
+export function sortBookmarks(bookmarks: readonly Bookmark[], sort: BookmarkSort): Bookmark[] {
+  return sort === 'title' ? [...bookmarks].sort((a, b) => byTitle.compare(a.title, b.title)) : [...bookmarks];
 }
 
 /** 이미 있는 영상이면 고친 제목을 지키려고 그대로 둔다. */

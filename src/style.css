@@ -62,16 +62,25 @@ ul { list-style: none; }
 
 /* ---------- 연습 화면 ----------
    위는 DAW의 타임라인, 아래는 루프 페달이다. 테두리는 헤더와 조작부를 영상과 나누는 데만 쓴다. */
-#practice { display: grid; overflow-x: clip; --side: 290px; --pad: 32px; --head: 76px; --deck: 250px; height: 100vh; height: 100svh; min-height: 640px; padding: 0 var(--pad) 0 0; grid-template: var(--head) minmax(0, 1fr) var(--deck) / 248px minmax(0, 1fr); column-gap: var(--pad); font-variant-numeric: tabular-nums; }
+#practice { display: grid; overflow-x: clip; --side: 290px; --pad: 32px; --head: 76px; --deck: 250px; height: 100vh; height: 100svh; min-height: 640px; padding: 0 var(--pad) 0 0; grid-template: var(--head) minmax(0, 1fr) var(--deck) / clamp(248px, 17.5vw, 335px) minmax(0, 1fr); column-gap: var(--pad); font-variant-numeric: tabular-nums; }
 #practice button { border: 0; background: none; padding: 0; }
 #practice button:disabled { opacity: .4; cursor: default; }
 #practice :is(.books, .bar, .deck) svg:where(:not(.arc, .wave, .ticks)) { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* 왼쪽 북마크 */
-.books { grid-row: 1 / -1; display: flex; flex-direction: column; min-height: 0; padding: 0 12px 16px; background: #1f1f1f; overflow-y: auto; }
+.books { grid-row: 1 / -1; display: flex; flex-direction: column; min-height: 0; padding: 0 12px 16px; background: #1f1f1f; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #555 transparent; }
 .books .logo { flex: none; height: var(--head); margin: 0 -12px 12px; padding: 0 24px; border-bottom: 1px solid #3a3a3a; background: #262626; font-size: 23px; }
 #practice :is(.books, .bar) .logo svg { stroke: none; }
-.books h2 { margin: 22px 12px 6px; font-size: 14px; font-weight: 500; color: var(--soft); }
+.book-head { display: flex; align-items: center; gap: 6px; margin: 18px 0 8px 12px; }
+.book-head h2 { flex: 1; font-size: 14px; font-weight: 500; color: var(--soft); white-space: nowrap; }
+#practice .book-head:has(+ .book-empty:not([hidden])) :is(.book-sort, .book-fold) { display: none; }
+.book-sort { display: flex; padding: 3px; border-radius: 9px; background: #141414; }
+#practice .book-head button { border-radius: 6px; color: var(--soft); }
+#practice .book-sort button { height: 26px; padding: 0 9px; font-size: 13px; white-space: nowrap; }
+#practice .book-fold { display: grid; place-content: center; width: 32px; height: 32px; border-radius: 9px; background: #141414; }
+#practice .book-head button:hover { color: #fff; }
+#practice .book-head button[aria-pressed="true"] { background: #3d3d3d; color: #fff; }
+.book-fold svg { width: 18px; height: 18px; }
 .books svg { width: 20px; height: 20px; }
 .books .logo svg { width: 1.45em; height: 1.45em; }
 .book-add { display: flex; flex: none; border-radius: 10px; background: rgb(255 255 255 / .1); }
@@ -85,7 +94,7 @@ ul { list-style: none; }
 .book-list li:hover { background: rgb(255 255 255 / .07); }
 .book-list li:has([aria-current]) { background: rgb(255 255 255 / .15); }
 .book-list a, .book-list li:has(input) { display: grid; gap: 7px; padding: 8px 8px 10px; font-size: 14px; text-decoration: none; }
-.book-list img { display: block; width: 100%; height: 92px; border-radius: 6px; object-fit: cover; }
+.book-list img { display: block; width: 100%; aspect-ratio: 2.3; border-radius: 6px; object-fit: cover; }
 .book-list [aria-current] { font-weight: 500; color: #fff; }
 .book-list input { width: 100%; height: 44px; padding: 0 11px; border: 1px solid var(--steel); border-radius: 10px; background: var(--graphite); }
 /* 이름 바꾸기와 지우기는 썸네일 오른쪽 위에 겹친다 */
@@ -93,6 +102,22 @@ ul { list-style: none; }
 #practice .book-list a + button { right: 49px; }
 #practice .book-list button:hover { background: #4a4a4a; }
 .book-list svg { width: 17px; height: 17px; }
+#practice .book-list .youtube { display: none; flex: none; width: 24px; height: 17px; margin-top: 1px; stroke: none; }
+/* 썸네일을 접으면 유튜브 아이콘과 제목만 남는다. 버튼 자리를 비워 두어 제목을 가리지 않는다 */
+.book-list.folded { gap: 2px; }
+.folded img { display: none !important; }
+#practice .folded .youtube { display: block; }
+.book-list.folded a { display: flex; align-items: flex-start; gap: 11px; padding: 10px 66px 10px 12px; }
+#practice .folded button { top: 5px; right: 6px; width: 28px; height: 30px; background: none; }
+#practice .folded a + button { right: 35px; }
+#practice .folded button:hover { background: #4a4a4a; }
+/* 북마크 칸이 좁으면 버튼을 위아래로 쌓아 제목 자리를 넓힌다 */
+@media (max-width: 1700px) {
+  .folded li:not(:has(input)) { min-height: 60px; }
+  .book-list.folded a { gap: 8px; padding: 10px 36px 10px 10px; }
+  #practice .folded button { top: 31px; height: 26px; }
+  #practice .folded a + button { top: 4px; right: 6px; }
+}
 @media (hover: hover) { .book-list li:not(:hover, :focus-within) button { opacity: 0; } }
 #practice .book-undo { align-self: flex-start; padding: 10px 12px; color: var(--steel); }
 #practice .scrim { position: fixed; inset: 0; z-index: 4; background: rgb(0 0 0 / .5); }
@@ -233,14 +258,14 @@ ul { list-style: none; }
 .region { width: calc(var(--name) + var(--gap) + 1px); }
 .name-box { --icon: 16px; display: flex; align-items: center; gap: 8px; }
 .name-box svg { flex: none; width: var(--icon); height: var(--icon); color: var(--soft); pointer-events: none; }
-/* 칸이 글자만큼만 넓어져 연필이 글자 바로 옆에 붙는다 */
-.display .name { field-sizing: content; min-width: 0; max-width: calc(100% - var(--icon) - 8px); height: 35px; margin: 0; padding: 0; border: 0; border-radius: 7px; background: none; text-overflow: ellipsis; }
+/* 이름이 길어지거나 짧아져도 연필은 오른쪽 끝에 그대로 있다 */
+.display .name { flex: 1; width: 0; min-width: 0; height: 35px; margin: 0; padding: 0; border: 0; border-radius: 7px; background: none; text-overflow: ellipsis; }
 .display .name::placeholder { color: var(--soft); font-weight: 400; }
 .display .name:not(:placeholder-shown) { font-size: 24px; }
 /* 안내 글자만 작게 하면 큰 글자의 줄에 맞춰 아래로 처지므로 칸의 글자 크기를 바꾼다 */
 .display .name:placeholder-shown { font-size: 16px; }
 .display .name:hover { background: #242424; }
-.display .name:focus { flex: none; width: calc(100% + 16px); max-width: none; margin: 0 -8px; padding: 0 8px; outline: 2px solid var(--guard); outline-offset: 0; background: #2c2c2c; font-size: 20px; }
+.display .name:focus { flex: none; width: calc(100% + 16px); margin: 0 -8px; padding: 0 8px; outline: 2px solid var(--guard); outline-offset: 0; background: #2c2c2c; font-size: 20px; }
 .name-box:focus-within svg, .region:focus-within .span, .region:not(:focus-within) .hint { display: none; }
 .repeats { width: calc(52px + var(--gap) + 1px); }
 .repeats b { color: #6b6b6b; }

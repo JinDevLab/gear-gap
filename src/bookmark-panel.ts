@@ -1,4 +1,18 @@
-import { BOOKMARKS_KEY, addBookmark, loadBookmarks, removeBookmark, renameBookmark, saveBookmarks, type Bookmark } from './bookmarks';
+import {
+  BOOKMARKS_KEY,
+  BOOKMARK_VIEW_KEY,
+  addBookmark,
+  loadBookmarkView,
+  loadBookmarks,
+  removeBookmark,
+  renameBookmark,
+  saveBookmarkView,
+  saveBookmarks,
+  sortBookmarks,
+  type Bookmark,
+  type BookmarkSort,
+  type BookmarkView,
+} from './bookmarks';
 import { safeLocalStorage } from './storage';
 import { parseVideoId } from './youtube-url';
 
@@ -10,6 +24,8 @@ const ui = {
   input: $<HTMLInputElement>('.book-add input'),
   error: $('.book-error'),
   list: $('.book-list'),
+  sorts: document.querySelectorAll<HTMLButtonElement>('.book-sort button'),
+  fold: $<HTMLButtonElement>('.book-fold'),
   empty: $('.book-empty'),
   undo: $<HTMLButtonElement>('.book-undo'),
   open: $<HTMLButtonElement>('.books-open'),
@@ -28,12 +44,16 @@ const ICONS = {
   remove: 'M6 6l12 12M18 6 6 18',
 };
 
+const YOUTUBE_ICON =
+  '<svg class="youtube" viewBox="0 0 24 17" aria-hidden="true"><rect width="24" height="17" rx="4.5" fill="#f03" /><path d="M9.7 4.9v7.2l6.2-3.6z" fill="#fff" /></svg>';
+
 const thumbnailOf = (videoId: string) => `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
 
 /** 북마크 목록과 연습 화면의 제목을 맡는다. 제목은 북마크에서 고친 이름을 먼저 쓴다. */
 export function createBookmarkPanel(open: (videoId: string) => void) {
   const store = safeLocalStorage();
   let bookmarks = loadBookmarks(store);
+  let view = loadBookmarkView(store);
   let videoId: string | null = null;
   let youtubeTitle = '';
   let author = '';
@@ -109,7 +129,13 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
     return button;
   }
 
-  function renderItem(bookmark: Bookmark, index: number) {
+  function changeView(change: Partial<BookmarkView>) {
+    view = { ...view, ...change };
+    saveBookmarkView(store, view);
+    render();
+  }
+
+  function renderItem(bookmark: Bookmark) {
     const item = document.createElement('li');
     if (editing === bookmark.videoId) {
       const input = document.createElement('input');
@@ -126,12 +152,15 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
       return item;
     }
     const link = linkTo(bookmark);
+    // 썸네일을 접었을 때 대신 보인다.
+    link.insertAdjacentHTML('afterbegin', YOUTUBE_ICON);
     if (bookmark.videoId === videoId) link.setAttribute('aria-current', 'page');
     item.append(
       link,
       iconButton('이름 바꾸기', ICONS.edit, () => startEdit(bookmark.videoId)),
       iconButton('북마크 지우기', ICONS.remove, () => {
-        deleted = { bookmark, index };
+        // 제목순으로 보고 있어도 저장한 순서의 자리를 기억해야 제자리로 되돌린다.
+        deleted = { bookmark, index: bookmarks.indexOf(bookmark) };
         update((latest) => removeBookmark(latest, bookmark.videoId));
       }),
     );
@@ -139,12 +168,19 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
   }
 
   function render() {
-    ui.list.replaceChildren(...bookmarks.map(renderItem));
+    const sorted = sortBookmarks(bookmarks, view.sort);
+    ui.list.replaceChildren(...sorted.map(renderItem));
+    ui.list.classList.toggle('folded', view.folded);
+    for (const button of ui.sorts) button.setAttribute('aria-pressed', String(button.dataset.sort === view.sort));
+    const foldAction = view.folded ? '썸네일 펴기' : '썸네일 접기';
+    ui.fold.setAttribute('aria-pressed', String(!view.folded));
+    ui.fold.setAttribute('aria-label', foldAction);
+    ui.fold.title = foldAction;
     ui.empty.hidden = bookmarks.length > 0;
     ui.undo.hidden = !deleted;
     ui.startBox.hidden = bookmarks.length === 0;
     ui.startList.replaceChildren(
-      ...bookmarks.map((bookmark) => {
+      ...sorted.map((bookmark) => {
         const item = document.createElement('li');
         item.append(linkTo(bookmark));
         return item;
@@ -191,6 +227,9 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
   }
   ui.undo.addEventListener('click', restore);
 
+  for (const button of ui.sorts) button.addEventListener('click', () => changeView({ sort: button.dataset.sort as BookmarkSort }));
+  ui.fold.addEventListener('click', () => changeView({ folded: !view.folded }));
+
   ui.form.addEventListener('submit', (event) => {
     event.preventDefault();
     const id = parseVideoId(ui.input.value);
@@ -212,8 +251,9 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
     if (event.key === 'Escape') toggleDrawer(false);
   });
   addEventListener('storage', (event) => {
-    if (event.key !== BOOKMARKS_KEY || editing) return;
+    if ((event.key !== BOOKMARKS_KEY && event.key !== BOOKMARK_VIEW_KEY) || editing) return;
     bookmarks = loadBookmarks(store);
+    view = loadBookmarkView(store);
     render();
   });
 

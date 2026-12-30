@@ -1,5 +1,16 @@
 import { expect, test } from 'vitest';
-import { BOOKMARKS_KEY, addBookmark, loadBookmarks, removeBookmark, renameBookmark, saveBookmarks } from './bookmarks';
+import {
+  BOOKMARKS_KEY,
+  BOOKMARK_VIEW_KEY,
+  addBookmark,
+  loadBookmarkView,
+  loadBookmarks,
+  removeBookmark,
+  renameBookmark,
+  saveBookmarkView,
+  saveBookmarks,
+  sortBookmarks,
+} from './bookmarks';
 
 const a = { videoId: 'M7lc1UVf-VE', title: '첫 곡' };
 const b = { videoId: 'aqz-KE-bpKQ', title: '둘째 곡' };
@@ -36,4 +47,21 @@ test('깨진 기록은 건너뛴다', () => {
   expect(loadBookmarks(store)).toEqual([a]);
   store.setItem(BOOKMARKS_KEY, '{깨짐');
   expect(loadBookmarks(store)).toEqual([]);
+});
+
+test('제목순은 보이는 제목 그대로 비교하고 저장한 순서는 바꾸지 않는다', () => {
+  const saved = ['힘 내!', 'Hotel California', '연습곡 10', '【TAB】가나다', '연습곡 2', '꽃에 망령'].map((title, index) => ({ videoId: String(index), title }));
+  const before = [...saved];
+  expect(sortBookmarks(saved, 'title').map(({ title }) => title)).toEqual(['【TAB】가나다', '꽃에 망령', '연습곡 2', '연습곡 10', '힘 내!', 'Hotel California']);
+  expect(sortBookmarks(saved, 'added')).toEqual(before);
+  expect(saved).toEqual(before);
+});
+
+test('보는 방식을 되살리고, 깨졌으면 처음 상태로 연다', () => {
+  const store = fakeStore();
+  expect(loadBookmarkView(store)).toEqual({ sort: 'added', folded: false });
+  saveBookmarkView(store, { sort: 'title', folded: true });
+  expect(loadBookmarkView(store)).toEqual({ sort: 'title', folded: true });
+  store.setItem(BOOKMARK_VIEW_KEY, '{깨짐');
+  expect(loadBookmarkView(store)).toEqual({ sort: 'added', folded: false });
 });

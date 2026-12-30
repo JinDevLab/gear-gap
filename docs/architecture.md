@@ -8,7 +8,7 @@
 - `src/main.ts`: 링크 입력과 화면 전환. 주소가 `/?v=영상ID`면 연습 화면을 연다.
 - `src/practice.ts`: 연습 화면. 재생 위치 확인, 영역 반복, 입력 처리, 화면 갱신
 - `src/bookmark-panel.ts`: 왼쪽 북마크 목록, 첫 화면의 북마크, 연습 화면 헤더의 제목·채널·썸네일
-- `src/bookmarks.ts`: 북마크 추가, 이름 바꾸기, 지우기, 저장
+- `src/bookmarks.ts`: 북마크 추가, 이름 바꾸기, 지우기, 정렬, 저장
 - `src/youtube-player.ts`: 유튜브 IFrame Player API를 불러오고 오류 코드를 안내 문구로 바꾼다.
 - `src/marker.ts`: 마커와 영역 계산, 끝점 통과 판정
 - `src/rate-sync.ts`: 빠르게 바꾼 속도가 유튜브의 늦은 알림 때문에 되돌아가지 않게 맞춘다.
@@ -42,5 +42,6 @@
 
 - `gear-gap:video:<영상 ID>`: `{ markers: [{ id, time, name }], currentId, loop, rate }`. 마커 전에 쓰던 `sections` 형식은 읽을 때 마커로 바꾼다.
 - `gear-gap:waveform:<영상 ID>`: `{ version, duration, levels, complete }`. 소리를 재는 방식이 바뀌면 `version`을 올리고 예전 파형은 버린다.
-- `gear-gap:bookmarks`: `[{ videoId, title }]`
+- `gear-gap:bookmarks`: `[{ videoId, title }]`. 추가한 순서로 저장하고, 제목순은 보여줄 때만 정렬한다.
+- `gear-gap:bookmark-view`: `{ sort, folded }`. `sort`는 `added`나 `title`이다.
 - `gear-gap:volume`: `{ level, muted }`
