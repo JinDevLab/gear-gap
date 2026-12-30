@@ -123,13 +123,36 @@ ul { list-style: none; }
   #practice .folded a + button { top: 4px; right: 6px; }
 }
 @media (hover: hover) { .book-list li:not(:hover, :focus-within) button { opacity: 0; } }
-#practice .book-undo { align-self: flex-start; padding: 10px 12px; color: var(--steel); }
+/* 휴지통은 북마크 목록 자리에 열린다 */
+.trashing :is(.book-head, .book-list, .book-empty) { display: none !important; }
+.trash header { display: flex; align-items: center; gap: 4px; height: 32px; margin: 18px 0 8px; }
+.trash h2 { flex: 1; font-size: 14px; font-weight: 500; }
+#practice .trash button { border-radius: 8px; color: var(--soft); }
+#practice .trash button:hover { background: rgb(255 255 255 / .12); color: #fff; }
+#practice .trash :is(.trash-close, li button) { display: grid; place-content: center; flex: none; width: 30px; height: 30px; }
+#practice .trash-clear { height: 30px; padding: 0 10px; font-size: 13px; }
+#practice .trash-clear.sure { background: #a3261a; color: #fff; }
+#practice .trash-clear.sure:hover { background: #bd3022; }
+.trash svg { width: 17px; height: 17px; }
+.trash-empty { margin: 4px 12px; font-size: 14px; color: var(--soft); }
+.trash-list li { display: flex; align-items: flex-start; gap: 2px; padding: 8px 4px 8px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; }
+.trash-list li:hover { background: rgb(255 255 255 / .07); }
+.trash-list span { flex: 1; min-width: 0; padding: 5px 4px 5px 0; overflow-wrap: anywhere; }
 /* 기록 옮기기. 목록이 길어도 칸 맨 아래에 붙어 있다 */
 .backup { position: sticky; bottom: -16px; margin: auto -12px -16px; padding: 12px; border-top: 1px solid #3a3a3a; background: #1f1f1f; }
-.backup-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.backup-buttons { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
 #practice .backup-buttons button { display: flex; align-items: center; justify-content: center; gap: 7px; height: 38px; border-radius: 9px; background: rgb(255 255 255 / .1); font-size: 14px; }
+#practice .backup-buttons .trash-open { gap: 4px; min-width: 38px; padding: 0 9px; }
+.trash-open b { font-size: 13px; font-weight: 600; }
+.trash-open b:empty { display: none; }
+#practice .trash-open[aria-expanded="true"] { background: rgb(255 255 255 / .28); }
 #practice .backup-buttons button:hover { background: rgb(255 255 255 / .2); }
-.backup-buttons svg { width: 17px; height: 17px; }
+.backup-buttons svg { flex: none; width: 17px; height: 17px; }
+@media (max-width: 1700px) {
+  .backup-buttons { gap: 6px; }
+  #practice .backup-buttons button { gap: 4px; font-size: 13px; }
+  .backup-buttons svg { width: 16px; height: 16px; }
+}
 .backup .backup-note { margin-bottom: 12px; padding: 0 4px; }
 .backup-note { display: flex; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--soft); }
 .backup-note div { flex: 1; min-width: 0; }

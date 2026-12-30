@@ -1,17 +1,21 @@
 import {
   BOOKMARKS_KEY,
   BOOKMARK_VIEW_KEY,
+  TRASH_KEY,
   addBookmark,
   loadBookmarkView,
   loadBookmarks,
+  loadTrash,
   removeBookmark,
   renameBookmark,
   saveBookmarkView,
   saveBookmarks,
+  saveTrash,
   sortBookmarks,
   type Bookmark,
   type BookmarkSort,
   type BookmarkView,
+  type Trashed,
 } from './bookmarks';
 import { safeLocalStorage } from './storage';
 import { parseVideoId } from './youtube-url';
@@ -27,7 +31,13 @@ const ui = {
   sorts: document.querySelectorAll<HTMLButtonElement>('.book-sort button'),
   fold: $<HTMLButtonElement>('.book-fold'),
   empty: $('.book-empty'),
-  undo: $<HTMLButtonElement>('.book-undo'),
+  trash: $('.trash'),
+  trashList: $('.trash-list'),
+  trashEmpty: $('.trash-empty'),
+  trashClear: $<HTMLButtonElement>('.trash-clear'),
+  trashClose: $<HTMLButtonElement>('.trash-close'),
+  trashOpen: $<HTMLButtonElement>('.trash-open'),
+  trashCount: $('.trash-open b'),
   open: $<HTMLButtonElement>('.books-open'),
   scrim: $<HTMLButtonElement>('.scrim'),
   title: $('.title'),
@@ -42,6 +52,7 @@ const ui = {
 const ICONS = {
   edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   remove: 'M6 6l12 12M18 6 6 18',
+  restore: 'M4 5v5h5M4.6 10a8 8 0 1 1-.6 4',
 };
 
 const YOUTUBE_ICON =
@@ -58,7 +69,9 @@ export function createBookmarkPanel(open: (videoId: string) => void, onEdit: () 
   let youtubeTitle = '';
   let author = '';
   let editing: string | null = null;
-  let deleted: { bookmark: Bookmark; index: number } | null = null;
+  let trash = loadTrash(store);
+  /** 비우기는 되돌릴 수 없어 한 번 더 눌러야 한다. */
+  let clearing = false;
 
   const current = () => bookmarks.find((bookmark) => bookmark.videoId === videoId);
 
@@ -71,6 +84,39 @@ export function createBookmarkPanel(open: (videoId: string) => void, onEdit: () 
   function write(change: (latest: Bookmark[]) => Bookmark[]) {
     bookmarks = change(loadBookmarks(store));
     showError(saveBookmarks(store, bookmarks) ? '' : '브라우저가 저장을 막아서 북마크를 저장하지 못했어.');
+    trash = loadTrash(store);
+    render();
+  }
+
+  function writeTrash(change: (latest: Trashed[]) => Trashed[]) {
+    clearing = false;
+    if (!saveTrash(store, change(loadTrash(store)))) showError('브라우저가 저장을 막아서 휴지통을 바꾸지 못했어.');
+    trash = loadTrash(store);
+    render();
+  }
+
+  /** 휴지통에 먼저 넣는다. 못 넣었으면 지우지 않는다. */
+  function discard(bookmark: Bookmark) {
+    onEdit();
+    const latest = loadBookmarks(store);
+    // 제목순으로 보고 있어도 저장한 순서의 자리를 기억해야 제자리로 되돌린다.
+    const index = latest.findIndex(({ videoId: id }) => id === bookmark.videoId);
+    if (index < 0) return;
+    const others = loadTrash(store).filter(({ videoId: id }) => id !== bookmark.videoId);
+    if (saveTrash(store, [{ ...latest[index]!, index }, ...others])) write((list) => removeBookmark(list, bookmark.videoId));
+    else showError('브라우저가 저장을 막아서 북마크를 지우지 못했어.');
+  }
+
+  /** 휴지통에 있던 곡이면 고쳐 둔 이름과 자리까지 되살린다. */
+  function put(added: Bookmark) {
+    const old = loadTrash(store).find(({ videoId: id }) => id === added.videoId);
+    update((latest) => (old ? addBookmark(latest, { videoId: old.videoId, title: old.title || added.title }, old.index) : addBookmark(latest, added)));
+  }
+
+  function toggleTrash(opened: boolean) {
+    clearing = false;
+    ui.panel.classList.toggle('trashing', opened);
+    ui.trash.hidden = !opened;
     render();
   }
 
@@ -163,16 +209,38 @@ export function createBookmarkPanel(open: (videoId: string) => void, onEdit: () 
     item.append(
       link,
       iconButton('이름 바꾸기', ICONS.edit, () => startEdit(bookmark.videoId)),
-      iconButton('북마크 지우기', ICONS.remove, () => {
-        // 제목순으로 보고 있어도 저장한 순서의 자리를 기억해야 제자리로 되돌린다.
-        deleted = { bookmark, index: bookmarks.indexOf(bookmark) };
-        update((latest) => removeBookmark(latest, bookmark.videoId));
-      }),
+      iconButton('휴지통으로 보내기', ICONS.remove, () => discard(bookmark)),
     );
     return item;
   }
 
+  function renderTrash() {
+    const opened = !ui.trash.hidden;
+    ui.trashCount.textContent = trash.length ? String(trash.length) : '';
+    ui.trashOpen.setAttribute('aria-expanded', String(opened));
+    ui.trashOpen.setAttribute('aria-label', trash.length ? `휴지통, ${trash.length}개` : '휴지통');
+    ui.trashOpen.title = '휴지통';
+    ui.trashEmpty.hidden = trash.length > 0;
+    ui.trashClear.hidden = trash.length === 0;
+    ui.trashClear.textContent = clearing ? `${trash.length}개 완전히 지우기` : '비우기';
+    ui.trashClear.classList.toggle('sure', clearing);
+    ui.trashList.replaceChildren(
+      ...trash.map((bookmark) => {
+        const item = document.createElement('li');
+        const title = document.createElement('span');
+        title.textContent = bookmark.title || '제목 없음';
+        item.append(
+          title,
+          iconButton('되살리기', ICONS.restore, () => put(bookmark)),
+          iconButton('완전히 지우기', ICONS.remove, () => writeTrash((latest) => latest.filter(({ videoId: id }) => id !== bookmark.videoId))),
+        );
+        return item;
+      }),
+    );
+  }
+
   function render() {
+    renderTrash();
     const sorted = sortBookmarks(bookmarks, view.sort);
     ui.list.replaceChildren(...sorted.map(renderItem));
     ui.list.classList.toggle('folded', view.folded);
@@ -182,7 +250,6 @@ export function createBookmarkPanel(open: (videoId: string) => void, onEdit: () 
     ui.fold.setAttribute('aria-label', foldAction);
     ui.fold.title = foldAction;
     ui.empty.hidden = bookmarks.length > 0;
-    ui.undo.hidden = !deleted;
     ui.startTitle.hidden = bookmarks.length === 0;
     ui.startList.replaceChildren(
       ...sorted.map((bookmark) => {
@@ -209,28 +276,23 @@ export function createBookmarkPanel(open: (videoId: string) => void, onEdit: () 
     const id = videoId;
     const saved = current();
     if (saved) {
-      deleted = { bookmark: saved, index: bookmarks.indexOf(saved) };
-      update((latest) => removeBookmark(latest, id));
+      discard(saved);
       return;
     }
-    // 잘못 눌러 지웠다가 다시 누르면 고쳐 둔 이름과 자리까지 되살린다.
-    if (deleted?.bookmark.videoId === id) {
-      restore();
-      return;
-    }
-    deleted = null;
-    update((latest) => addBookmark(latest, { videoId: id, title: youtubeTitle }));
+    put({ videoId: id, title: youtubeTitle });
     // 좁은 화면에서는 목록이 접혀 있어 저장하지 못했다는 안내가 안 보인다.
     if (!ui.error.hidden) toggleDrawer(true);
   });
 
-  function restore() {
-    if (!deleted) return;
-    const { bookmark, index } = deleted;
-    deleted = null;
-    update((latest) => addBookmark(latest, bookmark, index));
-  }
-  ui.undo.addEventListener('click', restore);
+  ui.trashOpen.addEventListener('click', () => toggleTrash(!ui.panel.classList.contains('trashing')));
+  ui.trashClose.addEventListener('click', () => toggleTrash(false));
+  ui.trashClear.addEventListener('click', () => {
+    if (clearing) writeTrash(() => []);
+    else {
+      clearing = true;
+      renderTrash();
+    }
+  });
 
   for (const button of ui.sorts) button.addEventListener('click', () => changeView({ sort: button.dataset.sort as BookmarkSort }));
   ui.fold.addEventListener('click', () => changeView({ folded: !view.folded }));
@@ -244,7 +306,8 @@ export function createBookmarkPanel(open: (videoId: string) => void, onEdit: () 
     }
     ui.input.value = '';
     ui.input.blur();
-    update((latest) => addBookmark(latest, { videoId: id, title: id === videoId ? youtubeTitle : '' }));
+    put({ videoId: id, title: id === videoId ? youtubeTitle : '' });
+    toggleTrash(false);
     toggleDrawer(false);
     if (id !== videoId) open(id);
   });
@@ -256,8 +319,9 @@ export function createBookmarkPanel(open: (videoId: string) => void, onEdit: () 
     if (event.key === 'Escape') toggleDrawer(false);
   });
   addEventListener('storage', (event) => {
-    if ((event.key !== BOOKMARKS_KEY && event.key !== BOOKMARK_VIEW_KEY) || editing) return;
+    if (![BOOKMARKS_KEY, BOOKMARK_VIEW_KEY, TRASH_KEY].includes(event.key ?? '') || editing) return;
     bookmarks = loadBookmarks(store);
+    trash = loadTrash(store);
     view = loadBookmarkView(store);
     render();
   });
@@ -265,9 +329,9 @@ export function createBookmarkPanel(open: (videoId: string) => void, onEdit: () 
   return {
     /** 저장소의 북마크가 통째로 바뀌었을 때 부른다. */
     reload() {
-      deleted = null;
       bookmarks = loadBookmarks(store);
-      render();
+      trash = loadTrash(store);
+      toggleTrash(false);
     },
     isDrawerOpen: () => ui.panel.classList.contains('opened'),
     toggleDrawer,
@@ -278,7 +342,7 @@ export function createBookmarkPanel(open: (videoId: string) => void, onEdit: () 
       ui.thumb.hidden = !id;
       if (id) ui.thumb.src = thumbnailOf(id);
       toggleDrawer(false);
-      render();
+      toggleTrash(false);
     },
     /** 유튜브가 제목과 채널 이름을 알려줬을 때 부른다. */
     setYoutubeTitle(title: string, channel: string) {

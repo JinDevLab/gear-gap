@@ -2,13 +2,16 @@ import { expect, test } from 'vitest';
 import {
   BOOKMARKS_KEY,
   BOOKMARK_VIEW_KEY,
+  TRASH_KEY,
   addBookmark,
   loadBookmarkView,
   loadBookmarks,
+  loadTrash,
   removeBookmark,
   renameBookmark,
   saveBookmarkView,
   saveBookmarks,
+  saveTrash,
   sortBookmarks,
 } from './bookmarks';
 
@@ -64,4 +67,15 @@ test('보는 방식을 되살리고, 깨졌으면 처음 상태로 연다', () =
   expect(loadBookmarkView(store)).toEqual({ sort: 'title', folded: true });
   store.setItem(BOOKMARK_VIEW_KEY, '{깨짐');
   expect(loadBookmarkView(store)).toEqual({ sort: 'added', folded: false });
+});
+
+test('휴지통을 되살리고, 다시 북마크한 곡과 깨진 기록은 뺀다', () => {
+  const store = fakeStore();
+  expect(loadTrash(store)).toEqual([]);
+  saveTrash(store, [{ ...a, index: 1 }, { ...b, index: 0 }]);
+  expect(loadTrash(store)).toEqual([{ ...a, index: 1 }, { ...b, index: 0 }]);
+  saveBookmarks(store, [b]);
+  expect(loadTrash(store)).toEqual([{ ...a, index: 1 }]);
+  store.setItem(TRASH_KEY, JSON.stringify([a, { ...a, index: -1 }, null]));
+  expect(loadTrash(store)).toEqual([]);
 });

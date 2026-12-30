@@ -45,5 +45,6 @@
 - `gear-gap:video:<영상 ID>`: `{ markers: [{ id, time, name }], currentId, loop, rate }`. 마커 전에 쓰던 `sections` 형식은 읽을 때 마커로 바꾼다.
 - `gear-gap:waveform:<영상 ID>`: `{ version, duration, levels, complete }`. 소리를 재는 방식이 바뀌면 `version`을 올리고 예전 파형은 버린다.
 - `gear-gap:bookmarks`: `[{ videoId, title }]`. 추가한 순서로 저장하고, 제목순은 보여줄 때만 정렬한다.
+- `gear-gap:trash`: `[{ videoId, title, index }]`. 지운 북마크다. `index`는 지우기 전 자리다.
 - `gear-gap:bookmark-view`: `{ sort, folded }`. `sort`는 `added`나 `title`이다.
 - `gear-gap:volume`: `{ level, muted }`

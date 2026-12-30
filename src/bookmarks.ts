@@ -6,6 +6,12 @@ export interface Bookmark {
   title: string;
 }
 
+/** 휴지통에 든 북마크 */
+export interface Trashed extends Bookmark {
+  /** 지우기 전 자리 */
+  index: number;
+}
+
 export type BookmarkSort = 'added' | 'title';
 
 /** 왼쪽 목록을 보는 방식 */
@@ -19,6 +25,7 @@ type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 export const BOOKMARKS_KEY = 'gear-gap:bookmarks';
 export const BOOKMARK_VIEW_KEY = 'gear-gap:bookmark-view';
+export const TRASH_KEY = 'gear-gap:trash';
 
 export function loadBookmarks(store: Store): Bookmark[] {
   try {
@@ -35,6 +42,30 @@ export function loadBookmarks(store: Store): Bookmark[] {
 export function saveBookmarks(store: Store, bookmarks: readonly Bookmark[]): boolean {
   try {
     store.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 나중에 지운 것이 앞에 온다. 다시 저장했거나 파일에서 불러온 곡은 휴지통에 없는 것으로 본다. */
+export function loadTrash(store: Store): Trashed[] {
+  try {
+    const data: unknown = JSON.parse(store.getItem(TRASH_KEY) ?? '[]');
+    if (!Array.isArray(data)) return [];
+    const saved = new Set(loadBookmarks(store).map(({ videoId }) => videoId));
+    return data
+      .filter((item): item is Trashed => isVideoId(item?.videoId) && typeof item.title === 'string' && Number.isInteger(item.index) && item.index >= 0)
+      .filter(({ videoId }) => !saved.has(videoId))
+      .map(({ videoId, title, index }) => ({ videoId, title, index }));
+  } catch {
+    return [];
+  }
+}
+
+export function saveTrash(store: Store, trash: readonly Trashed[]): boolean {
+  try {
+    store.setItem(TRASH_KEY, JSON.stringify(trash));
     return true;
   } catch {
     return false;

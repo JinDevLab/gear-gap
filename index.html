@@ -66,12 +66,21 @@
         </div>
         <p class="book-empty">자주 연습할 영상을 저장해두면 여기서 바로 오갈 수 있어</p>
         <ul class="book-list"></ul>
-        <button class="book-undo" hidden>지운 북마크 되돌리기</button>
+        <section class="trash" id="trash" aria-labelledby="trash-title" hidden>
+          <header>
+            <button class="trash-close" aria-label="북마크로 돌아가기" title="북마크로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button>
+            <h2 id="trash-title">휴지통</h2>
+            <button class="trash-clear"></button>
+          </header>
+          <p class="trash-empty">휴지통이 비어 있어</p>
+          <ul class="trash-list"></ul>
+        </section>
         <div class="backup">
           <div class="backup-note" role="status" hidden></div>
           <div class="backup-buttons">
             <button class="backup-export" title="북마크, 마커, 속도, 파형을 파일로 저장"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 14v6h14v-6" /></svg>내보내기</button>
             <button class="backup-import" title="다른 PC에서 내보낸 파일 불러오기"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 14v6h14v-6" /></svg>불러오기</button>
+            <button class="trash-open" aria-controls="trash"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.500 11v5M13.500 11v5" /></svg><b></b></button>
           </div>
         </div>
       </aside>
