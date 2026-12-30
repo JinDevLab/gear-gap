@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { addMarker, crossedEnd, markerAfter, markerBefore, markersFromSections, moveMarker, regionAt, regionsOf, type Marker } from './marker';
+import { addMarker, crossedEnd, markerAfter, markerBefore, markersFromSections, moveMarker, regionAt, regionAtCursor, regionsOf, type Marker } from './marker';
 
 const at = (time: number, id = `m${time}`): Marker => ({ id, time, name: '' });
 const markers = [at(10), at(20), at(30), at(40)];
@@ -71,4 +71,13 @@ test('예전 구간 기록을 마커로 바꾸고 이름을 지킨다', () => {
     { id: 'a', name: '인트로', start: 0, end: 18 },
     { id: 'b', name: '솔로', start: 18, end: 30 },
   ]);
+});
+
+test('커서가 경계를 넘으면 다음 영역이고, 마커 바로 앞의 작은 오차는 다음 영역으로 본다', () => {
+  const markers = [39, 57, 90].map((time, index) => ({ id: String(index), time, name: '' }));
+  expect(regionAtCursor(markers, 56)?.number).toBe(1);
+  expect(regionAtCursor(markers, 59)?.number).toBe(2);
+  expect(regionAtCursor(markers, 56.95)?.number).toBe(2);
+  expect(regionAtCursor(markers, 30)).toBeNull();
+  expect(regionAtCursor(markers, 95)).toBeNull();
 });

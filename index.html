@@ -115,9 +115,7 @@
             <div class="markers"></div>
             <span class="head"></span>
             <div class="marker-menu" role="group" hidden>
-              <button class="nudge-back" aria-label="0.1초 앞으로 당기기">−0.1</button>
               <span class="marker-time"></span>
-              <button class="nudge-on" aria-label="0.1초 뒤로 밀기">+0.1</button>
               <button class="remove"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5" /></svg><span></span></button>
             </div>
           </div>
@@ -130,11 +128,14 @@
             <button class="foot loop" title="영역 반복, 단축키 L"><span class="led"></span><img src="/src/images/footswitch.webp" width="56" height="56" alt="" draggable="false" />반복</button>
           </div>
           <div class="transport">
-            <button class="ic restart" aria-label="영역 처음으로" title="영역 처음으로"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5.5v13L9.5 12z" /></svg></button>
+            <button class="ic previous" aria-label="이전 마커" title="이전 마커, 단축키 ,"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5.5v13L9.5 12z" /></svg></button>
+            <button class="ic back" aria-label="5초 뒤로" title="5초 뒤로, 단축키 ←"><svg viewBox="0 0 24 24"><path d="M4 4.5v5h5M4.6 9.500A8.500 8.500 0 1 1 3.500 13.500" /><text x="12" y="16.600">5</text></svg></button>
             <button class="play" title="단축키 스페이스바">
               <svg class="off" viewBox="0 0 24 24"><path d="M7 4.500v15a1 1 0 0 0 1.500.86l12-7.500a1 1 0 0 0 0-1.720l-12-7.500A1 1 0 0 0 7 4.500z" /></svg>
               <svg class="on" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" /><rect x="14" y="4" width="5" height="16" rx="1.5" /></svg>
             </button>
+            <button class="ic forward" aria-label="5초 앞으로" title="5초 앞으로, 단축키 →"><svg viewBox="0 0 24 24"><path d="M20 4.500v5h-5M19.400 9.500A8.500 8.500 0 1 0 20.500 13.500" /><text x="12" y="16.600">5</text></svg></button>
+            <button class="ic next" aria-label="다음 마커" title="다음 마커, 단축키 ."><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5.500v13L14.500 12z" /></svg></button>
             <div class="display">
               <div class="clock"><b>0:00</b><small></small></div>
               <div class="region" hidden>

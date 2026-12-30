@@ -90,6 +90,14 @@ export function reportsTime(state: number): boolean {
   return state === State.PLAYING || state === State.PAUSED || state === State.ENDED;
 }
 
+/**
+ * 재생 버튼을 멈춤으로 보여주고, 누르면 멈출지 본다. asked는 재생을 시켰거나 재생되던 중인지다.
+ * 첫 재생 전에 위치만 옮겨도 영상을 받는 상태(BUFFERING)가 되므로 그것만으로 재생 중이라고 보지 않는다.
+ */
+export function isPlaying(state: number, asked: boolean): boolean {
+  return state === State.PLAYING || (state === State.BUFFERING && asked);
+}
+
 export function describeError(code: number): string {
   switch (code) {
     case 2:

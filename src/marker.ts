@@ -18,6 +18,7 @@ export interface Region {
 
 /** 마커끼리 이보다 가까워지지 않는다. */
 export const MIN_GAP = 0.5;
+const CURSOR_SLACK = 0.1;
 
 const tenth = (seconds: number) => Math.round(seconds * 10) / 10;
 
@@ -48,6 +49,11 @@ export function regionsOf(markers: readonly Marker[]): Region[] {
 
 export function regionAt(markers: readonly Marker[], time: number): Region | null {
   return regionsOf(markers).find(({ start, end }) => time >= start && time < end) ?? null;
+}
+
+/** 커서가 있는 영역. 마커로 이동하면 플레이어가 조금 앞선 시간을 알려줄 수 있어 그만큼은 다음 영역으로 본다. */
+export function regionAtCursor(markers: readonly Marker[], time: number): Region | null {
+  return regionAt(markers, time + CURSOR_SLACK);
 }
 
 /** 다음 마커 */

@@ -1,13 +1,13 @@
 import { bindKnob, renderKnob, type KnobRange } from './knob';
 import { MAX_RATE, MIN_RATE, formatRate, stepRate } from './rate';
 import { RateSync } from './rate-sync';
-import { addMarker, crossedEnd, markerAfter, markerBefore, moveMarker, regionAt, regionsOf, type Marker, type Region } from './marker';
+import { addMarker, crossedEnd, markerAfter, markerBefore, moveMarker, regionAt, regionAtCursor, regionsOf, type Marker, type Region } from './marker';
 import { ticksFor } from './scale';
 import { loadRecord, loadVolume, loadWaveform, safeLocalStorage, saveRecord, saveVolume, saveWaveform } from './storage';
 import { canShareTabAudio, onTabAudioChange, readLevel, shareTabAudio, tabAudioState } from './tab-audio';
 import { formatTime } from './time';
 import { WaveRecorder, completeIfHeard, createWaveform, sliceBars, toBars } from './waveform';
-import { State, createPlayer, describeError, reportsTime, type YouTubePlayer } from './youtube-player';
+import { State, createPlayer, describeError, isPlaying, reportsTime, type YouTubePlayer } from './youtube-player';
 
 const TICK = 50;
 /** 이동 명령을 보낸 직후에는 플레이어가 옛 위치를 알려줄 수 있어 이 시간 동안 끝점 판정을 쉰다. */
@@ -60,14 +60,15 @@ const ui = {
   ticks: $('.ticks path'),
   menu: $('.marker-menu'),
   menuTime: $('.marker-time'),
-  menuBack: $<HTMLButtonElement>('.nudge-back'),
-  menuOn: $<HTMLButtonElement>('.nudge-on'),
   menuRemove: $<HTMLButtonElement>('.marker-menu .remove'),
   menuRemoveText: $('.marker-menu .remove span'),
   mark: $<HTMLButtonElement>('.mark'),
   markLed: $('.mark .led'),
   loop: $<HTMLButtonElement>('.loop'),
-  restart: $<HTMLButtonElement>('.restart'),
+  previous: $<HTMLButtonElement>('.previous'),
+  back: $<HTMLButtonElement>('.back'),
+  forward: $<HTMLButtonElement>('.forward'),
+  next: $<HTMLButtonElement>('.next'),
   play: $<HTMLButtonElement>('.play'),
   now: $('.clock b'),
   total: $('.clock small'),
@@ -110,6 +111,8 @@ export function openPractice(videoId: string, onTitle: (title: string, author: s
   let ready = false;
   let failed = false;
   let started = false;
+  /** 재생을 시켰거나 재생되던 중이다. 영상을 받는 동안 재생 중인지 가린다. */
+  let asked = false;
   let state = -1;
   let duration = 0;
   let sampledAt = performance.now();
@@ -151,7 +154,8 @@ export function openPractice(videoId: string, onTitle: (title: string, author: s
 
   async function togglePlay() {
     if (!player || !ready) return;
-    if (state === State.PLAYING || state === State.BUFFERING) {
+    if (isPlaying(state, asked)) {
+      asked = false;
       player.pauseVideo();
       return;
     }
@@ -160,6 +164,7 @@ export function openPractice(videoId: string, onTitle: (title: string, author: s
     if (signal.aborted) return;
     const region = current();
     if (region && record.loop && (!started || state === State.ENDED)) seek(region.start);
+    asked = true;
     player.playVideo();
   }
 
@@ -302,6 +307,17 @@ export function openPractice(videoId: string, onTitle: (title: string, author: s
     if (focused instanceof HTMLIFrameElement) closeMenu();
   }
 
+  /** 반복이 꺼져 있으면 커서가 있는 영역이 고른 영역이 된다. 이름을 고치는 동안에는 바꾸지 않는다. */
+  function followCursor() {
+    if (record.loop || dragging || !usable() || document.activeElement === ui.name) return;
+    const id = regionAtCursor(record.markers, time)?.id ?? null;
+    if (id === record.currentId) return;
+    record.currentId = id;
+    activeId = id ?? activeId;
+    save();
+    renderAll();
+  }
+
   function tick() {
     reclaimKeys();
     if (!player || !ready) return;
@@ -324,6 +340,7 @@ export function openPractice(videoId: string, onTitle: (title: string, author: s
     }
     const refused = state === State.PLAYING ? rateSync?.check(now) : null;
     if (refused) rememberRate(refused);
+    followCursor();
     if (now < settleUntil || !started) return;
     if (!reportsTime(state)) {
       sampledAt = now;
@@ -348,6 +365,8 @@ export function openPractice(videoId: string, onTitle: (title: string, author: s
 
   function onStateChange(next: number) {
     state = next;
+    if (next === State.PLAYING) asked = true;
+    if (next === State.PAUSED || next === State.ENDED) asked = false;
     if (next !== State.PLAYING && recorder) {
       recorder.flush();
       saveWave();
@@ -616,11 +635,12 @@ export function openPractice(videoId: string, onTitle: (title: string, author: s
   }
 
   function renderPlay() {
-    const playing = state === State.PLAYING || state === State.BUFFERING;
+    const playing = isPlaying(state, asked);
     ui.play.classList.toggle('playing', playing);
     ui.play.setAttribute('aria-label', playing ? '멈춤' : '재생');
     ui.play.disabled = !ready;
-    ui.restart.disabled = !usable();
+    for (const button of [ui.previous, ui.back, ui.forward]) button.disabled = !usable();
+    ui.next.disabled = !usable() || record.markers.length === 0;
     ui.total.textContent = duration > 0 ? `전체 ${formatTime(duration)}` : '';
     ui.lengthText.textContent = formatTime(duration);
     ui.length.hidden = duration <= 0;
@@ -651,10 +671,6 @@ export function openPractice(videoId: string, onTitle: (title: string, author: s
     renderAll();
   }
 
-  function restart() {
-    seek(current()?.start ?? 0);
-  }
-
   function toggleMute() {
     if (volume.level === 0) Object.assign(volume, { level: 50, muted: false });
     else volume.muted = !volume.muted;
@@ -662,7 +678,10 @@ export function openPractice(videoId: string, onTitle: (title: string, author: s
   }
 
   on(ui.play, 'click', togglePlay);
-  on(ui.restart, 'click', restart);
+  on(ui.previous, 'click', () => step(-1));
+  on(ui.back, 'click', () => skip(-SKIP));
+  on(ui.forward, 'click', () => skip(SKIP));
+  on(ui.next, 'click', () => step(1));
   on(ui.loop, 'click', toggleLoop);
   on(ui.mark, 'click', mark);
   on(ui.slower, 'click', () => setRate(stepRate(record.rate, -1)));
@@ -741,15 +760,6 @@ export function openPractice(videoId: string, onTitle: (title: string, author: s
     ui.menu.style.setProperty('--tip', `${Math.max(6, Math.min(x - left + 4, ui.menu.offsetWidth - 20))}px`);
   }
 
-  function nudge(direction: 1 | -1) {
-    const marker = record.markers.find(({ id }) => id === menuId);
-    if (!marker) return;
-    record.markers = moveMarker(record.markers, marker.id, marker.time + direction * 0.1, duration);
-    finishMove(marker.id);
-  }
-
-  on(ui.menuBack, 'click', () => nudge(-1));
-  on(ui.menuOn, 'click', () => nudge(1));
   on(ui.menuRemove, 'click', () => {
     const id = menuId;
     closeMenu();

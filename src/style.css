@@ -183,13 +183,12 @@ ul { list-style: none; }
 /* 마커 번호 바로 밑에 열어 유튜브 플레이어를 가리지 않는다 */
 .marker-menu { position: absolute; top: 51px; z-index: 5; display: flex; align-items: center; gap: 2px; height: 48px; padding: 0 5px; border-radius: 12px; background: var(--guard); color: var(--graphite); box-shadow: 0 6px 20px rgb(0 0 0 / .7); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: default; }
 .marker-menu::before { content: ""; position: absolute; top: -7px; left: var(--tip); border: 7px solid transparent; border-bottom-color: var(--guard); border-top: 0; }
-#practice .marker-menu button { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 11px; border-radius: 8px; background: #d9d9d9; }
-#practice .marker-menu button:hover { background: #c8c8c8; }
-#practice .marker-menu .remove { margin-left: 6px; background: rgb(163 38 26 / .11); color: #a3261a; }
+#practice .marker-menu button { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 11px; border-radius: 8px; }
+#practice .marker-menu .remove { background: rgb(163 38 26 / .11); color: #a3261a; }
 #practice .marker-menu .remove:hover { background: rgb(163 38 26 / .2); }
 #practice .marker-menu button:focus-visible { outline-color: var(--graphite); outline-offset: -2px; }
 .marker-menu svg { width: 19px; height: 19px; }
-.marker-time { min-width: 62px; font-size: 17px; text-align: center; }
+.marker-time { min-width: 62px; padding: 0 4px 0 8px; font-size: 17px; text-align: center; }
 
 /* ---------- 루프 페달 ---------- */
 .pedal { flex: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 28px; padding: 0 var(--pad); }
@@ -202,10 +201,14 @@ ul { list-style: none; }
 .led { width: 9px; height: 9px; border-radius: 50%; background: #4a4a4a; box-shadow: inset 0 1px 2px #000; }
 .foot[aria-pressed="true"] .led { background: var(--loop); box-shadow: 0 0 9px 2px rgb(244 196 48 / .6); }
 
-.transport { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.transport { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.transport .play { margin: 0 4px; }
+.transport .display { margin-left: 10px; }
 #practice .ic { display: grid; place-content: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: rgb(255 255 255 / .1); }
 #practice .ic:not(:disabled):hover { background: rgb(255 255 255 / .22); }
 .ic svg { width: 21px; height: 21px; }
+#practice .pedal .ic text { fill: currentColor; stroke: none; font-size: 10px; font-weight: 700; text-anchor: middle; }
+.transport .ic svg { width: 24px; height: 24px; }
 #practice .play { display: grid; place-content: center; flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--guard); color: var(--graphite); }
 #practice .play:not(:disabled):hover { background: #fff; }
 #practice .pedal .play svg { width: 26px; height: 26px; fill: currentColor; stroke: none; }
@@ -253,20 +256,21 @@ ul { list-style: none; }
 .mute b { min-width: 24px; text-align: left; }
 
 /* 북마크가 열린 채로 좁은 PC 화면 */
-@container (max-width: 1100px) {
+@container (max-width: 1240px) {
   .pedal { gap: 16px; }
   .feet { gap: 14px; }
-  .transport { gap: 12px; }
   .display { --gap: 14px; --name: 124px; }
   .display b { font-size: 25px; } .clock { min-width: 58px; } .display .name:not(:placeholder-shown) { font-size: 20px; }
   .knobs { gap: 4px; } .volume { margin-left: 4px; }
 }
-@container (max-width: 960px) {
+@container (max-width: 1070px) {
   .pedal { gap: 10px; }
-  .transport { gap: 8px; }
+  .transport { gap: 6px; }
+  .transport .play { margin: 0; }
   .display { --gap: 10px; --name: 100px; }
 }
-@container (max-width: 850px) {
+/* 한 줄에 못 들어가면 재생 줄과 발판·손잡이 줄로 나눈다. 위 화면 높이도 아래 --deck에서 같이 바꾼다 */
+@container (max-width: 1010px) {
   .pedal { grid-template-columns: 1fr 1fr; gap: 16px; padding-block: 14px 18px; }
   .transport { grid-column: 1 / -1; grid-row: 1; }
   .display { flex: 1; min-width: 0; }
@@ -274,7 +278,8 @@ ul { list-style: none; }
   .region { flex: 1; width: auto; min-width: 0; }
 }
 @container (max-width: 560px) {
-  .transport { gap: 8px; }
+  .transport { flex-wrap: wrap; justify-content: center; gap: 14px 12px; }
+  .transport .display { order: -1; flex: 1 0 100%; margin: 0; }
   .display { --gap: 12px; height: 76px; }
   .display b { font-size: 22px; } .clock { min-width: 50px; } .repeats { width: 62px; } .message { font-size: 14px; }
   .display .name:not(:placeholder-shown) { font-size: 18px; } .display .name::placeholder { font-size: 13px; }
@@ -297,7 +302,7 @@ ul { list-style: none; }
   .hero { justify-content: flex-start; padding-top: 4px; }
   .hero h1 { font-size: clamp(44px, 9vw, 84px); }
 }
-@media (max-width: 1000px) { .bar .logo { display: none; } }
+@media (max-width: 1010px) { #practice { --deck: 336px; } .bar .logo { display: none; } }
 @media (max-width: 860px) {
   #practice { --pad: 24px; --head: 64px; height: auto; min-height: 0; grid-template: var(--head) auto auto auto / minmax(0, 1fr); }
   .bar { gap: 10px; }
