@@ -1,6 +1,6 @@
 {
   "name": "gear-gap",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "유튜브 구간 반복과 속도 제어로 연습하는 기타 연습 사이트",
   "private": true,
   "license": "UNLICENSED",
