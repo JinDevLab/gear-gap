@@ -215,7 +215,7 @@ export function openPractice(videoId: string, onTitle: (title: string, author: s
   }
 
   function setRate(next: number) {
-    rateSync?.apply(next, performance.now());
+    rateSync?.apply(next, performance.now(), state === State.PLAYING);
     rememberRate(next);
   }
 
@@ -381,7 +381,7 @@ export function openPractice(videoId: string, onTitle: (title: string, author: s
       const region = current();
       if (region && record.loop) seek(region.start);
     }
-    if (next === State.PLAYING && player?.getPlaybackRate() !== record.rate) rateSync?.apply(record.rate, performance.now());
+    if (next === State.PLAYING) rateSync?.started(record.rate, performance.now());
     if (next === State.ENDED && record.loop) {
       const region = current();
       if (region && region.end >= duration - 1) repeat(region);
@@ -912,7 +912,7 @@ export function openPractice(videoId: string, onTitle: (title: string, author: s
       if (signal.aborted || !player) return;
       ready = true;
       rateSync = new RateSync(player);
-      rateSync.apply(record.rate, performance.now());
+      rateSync.apply(record.rate, performance.now(), false);
       applyVolume();
       onStateChange(state);
       tick();

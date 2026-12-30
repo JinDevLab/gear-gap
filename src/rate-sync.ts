@@ -15,15 +15,29 @@ export class RateSync {
   private changedAt = 0;
   private pending = false;
   private retried = false;
+  /** 재생 중이 아닐 때 보낸 속도라 실제로 먹었는지 믿을 수 없다. */
+  private unsure = false;
 
   constructor(private readonly player: RatePlayer) {}
 
-  apply(rate: number, now: number): void {
+  apply(rate: number, now: number, playing = true): void {
     this.wanted = rate;
     this.changedAt = now;
     this.pending = true;
     this.retried = false;
+    this.unsure = !playing;
     this.player.setPlaybackRate(rate);
+  }
+
+  /**
+   * 재생이 시작될 때마다 부른다.
+   * 재생 전에 보낸 속도는 플레이어가 받았다고 알려주면서 실제로는 원래 속도로 재생하기도 한다.
+   * 이미 그 속도인 줄 알아 같은 값은 무시하므로 다른 값을 거쳐서 보낸다.
+   */
+  started(rate: number, now: number): void {
+    if (this.unsure) this.player.setPlaybackRate(rate === 1 ? 1.25 : 1);
+    else if (this.player.getPlaybackRate() === rate) return;
+    this.apply(rate, now);
   }
 
   /** 유튜브 메뉴에서 바꾼 속도면 그 값을, 우리가 바꾼 결과면 null을 돌려준다. */
