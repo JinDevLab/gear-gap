@@ -11,6 +11,8 @@ import { State, createPlayer, describeError, type YouTubePlayer } from './youtub
 const TICK = 50;
 /** 이동 명령을 보낸 직후에는 플레이어가 옛 위치를 알려줄 수 있어 이 시간 동안 끝점 판정을 쉰다. */
 const SEEK_SETTLE = 400;
+/** 왼쪽·오른쪽 방향키로 움직이는 시간(초) */
+const SKIP = 5;
 /** 마커를 지나고 이 시간 안에 이전 마커로 가면 하나 더 앞으로 간다. */
 const BACK_MARGIN = 1;
 /** 마커 사이가 이 너비(px)보다 좁으면 번호를 작게 그린다. */
@@ -30,6 +32,9 @@ const $ = <T extends Element = HTMLElement>(selector: string) => root.querySelec
 const ui = {
   video: $('.video'),
   list: $('.regions'),
+  keys: $('.keys'),
+  keysOpen: $<HTMLButtonElement>('.keys-open'),
+  keysClose: $<HTMLButtonElement>('.keys-close'),
   menu: $('.marker-menu'),
   menuRemove: $<HTMLButtonElement>('.marker-menu button'),
   heading: $('.heading'),
@@ -211,6 +216,10 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
   function stayInRegion() {
     const region = current();
     if (region && started && record.loop && (time >= region.end || time < region.start)) seek(region.start);
+  }
+
+  function skip(seconds: number) {
+    if (usable()) jump(Math.min(Math.max(time + seconds, 0), duration));
   }
 
   function step(direction: 1 | -1) {
@@ -694,24 +703,35 @@ export function openPractice(videoId: string, onTitle: (title: string) => void):
     else stayInRegion();
   }
 
+  // 안내를 띄워 둔 채 키를 눌러 볼 수 있게, 바깥을 눌러도 닫지 않는다.
+  function toggleKeys(opened: boolean) {
+    ui.keys.hidden = !opened;
+    ui.keysOpen.setAttribute('aria-expanded', String(opened));
+  }
+  on(ui.keysOpen, 'click', () => toggleKeys(Boolean(ui.keys.hidden)));
+  on(ui.keysClose, 'click', () => toggleKeys(false));
+
   const shortcuts: Record<string, () => void> = {
     Space: togglePlay,
     KeyM: mark,
     KeyL: toggleLoop,
     KeyS: toggleMute,
-    ArrowLeft: () => step(-1),
-    ArrowRight: () => step(1),
+    ArrowLeft: () => skip(-SKIP),
+    ArrowRight: () => skip(SKIP),
+    Comma: () => step(-1),
+    Period: () => step(1),
     ArrowDown: () => ready && setRate(stepRate(record.rate, -1)),
     ArrowUp: () => ready && setRate(stepRate(record.rate, 1)),
   };
   document.addEventListener(
     'keydown',
     (event) => {
+      if (event.key === 'Escape') toggleKeys(false);
       const target = event.target as Element;
       const action = shortcuts[event.code];
       if (!action || event.ctrlKey || event.metaKey || event.altKey || target.closest('input')) return;
       if (event.code === 'Space' && target.closest('button:not(.marker), a')) return;
-      if (event.repeat && !['ArrowUp', 'ArrowDown'].includes(event.code)) return;
+      if (event.repeat && !event.code.startsWith('Arrow')) return;
       event.preventDefault();
       action();
     },

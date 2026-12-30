@@ -76,9 +76,9 @@ body.practicing { background: var(--deep); }
 #practice .books-open { display: grid; place-content: center; flex: none; width: 44px; height: 44px; margin: 0 -8px 0 -12px; }
 @media (min-width: 1281px) { .books-open, .bar .logo { display: none !important; } }
 
-.stage { display: flex; gap: 36px; min-height: 0; }
+.stage { --video: min(100% - var(--side) - 36px, (100svh - 68px - var(--deck) - 26px) * 16 / 9); position: relative; display: flex; gap: 36px; min-height: 0; }
 /* 유튜브 규정: 플레이어는 200x200px보다 작으면 안 되고, 모서리도 깎지 않는다 */
-.video { flex: none; min-height: 200px; align-self: flex-start; width: min(100% - var(--side) - 36px, (100svh - 68px - var(--deck) - 26px) * 16 / 9); aspect-ratio: 16 / 9; display: grid; place-items: center; background: #000; color: #c9d6da; }
+.video { flex: none; min-height: 200px; align-self: flex-start; width: var(--video); aspect-ratio: 16 / 9; display: grid; place-items: center; background: #000; color: #c9d6da; }
 .video iframe { display: block; width: 100%; height: 100%; border: 0; }
 .video p { max-width: 34em; padding: 24px; text-align: center; }
 .list { flex: 1; min-width: 0; overflow-y: auto; }
@@ -89,6 +89,24 @@ body.practicing { background: var(--deep); }
 #practice .list [aria-current] { background: rgb(159 201 211 / .15); }
 .list [aria-current] b { color: #fff; }
 .list b { font-weight: 500; }
+
+/* 단축키 안내. 목록 자리에만 겹쳐 열어 유튜브 플레이어와 아래 조절 버튼을 가리지 않는다 */
+.keys { position: absolute; top: 0; right: 0; z-index: 4; width: calc(100% - 36px - var(--video)); max-height: 100%; overflow-y: auto; scrollbar-color: rgb(159 201 211 / .4) transparent; padding: 8px 18px 12px; border-radius: 14px; background: #24444f; font-size: 15px; }
+.keys header { display: flex; align-items: center; justify-content: space-between; }
+.keys h2 { font-size: 16px; font-weight: 600; }
+.keys h3 { margin: 6px 0 0; font-size: 14px; font-weight: 500; color: var(--soft); }
+.keys dl { margin: 0; }
+.keys dl div { display: flex; align-items: center; justify-content: space-between; min-height: 29px; }
+.keys dt { display: flex; gap: 4px; }
+.keys dd { margin: 0; }
+.keys kbd { min-width: 26px; padding: 0 7px; border-radius: 6px; background: rgb(159 201 211 / .18); color: #fff; font: inherit; font-size: 14px; font-weight: 600; line-height: 23px; text-align: center; }
+.keys p { margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--soft); }
+#practice .keys-close { display: grid; place-content: center; width: 36px; height: 36px; margin-right: -8px; border-radius: 50%; }
+#practice .keys-close:hover { background: rgb(159 201 211 / .15); }
+.keys-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#practice .keys-open[aria-expanded="true"] { background: rgb(159 201 211 / .28); }
+/* 키보드가 없는 휴대폰에서는 필요 없다 */
+@media (hover: none) and (pointer: coarse) { #practice :is(.keys, .keys-open) { display: none; } }
 
 .deck { padding-top: 26px; }
 .now { display: flex; align-items: center; gap: 14px; min-height: 44px; }
@@ -180,6 +198,8 @@ body.practicing { background: var(--deep); }
   .ctl .mid { grid-column: 1 / -1; grid-row: 1; justify-content: center; }
   .ctl .right { display: contents; }
   .volume { justify-self: end; margin: 0; }
+  /* 좁은 화면에서는 목록이 아래에 있으므로 겹치지 않고 버튼 아래에 펼친다 */
+  .keys { position: static; order: 2; width: auto; max-height: none; margin-top: 16px; }
   .deck { order: 1; } .list { order: 2; margin: 24px -18px 0; }
 }
 @media (max-width: 620px) {

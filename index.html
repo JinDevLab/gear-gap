@@ -58,6 +58,27 @@
 
       <div class="stage">
         <div class="video"></div>
+        <section class="keys" id="keys" aria-labelledby="keys-title" hidden>
+          <header>
+            <h2 id="keys-title">단축키</h2>
+            <button class="keys-close" aria-label="단축키 안내 닫기" title="닫기, Esc"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+          </header>
+          <dl>
+            <div><dt><kbd>Space</kbd></dt><dd>재생, 멈춤</dd></div>
+            <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>5초 뒤로, 앞으로</dd></div>
+            <div><dt><kbd>,</kbd><kbd>.</kbd></dt><dd>이전, 다음 마커</dd></div>
+            <div><dt><kbd>↓</kbd><kbd>↑</kbd></dt><dd>5% 느리게, 빠르게</dd></div>
+            <div><dt><kbd>M</kbd></dt><dd>마커 찍기</dd></div>
+            <div><dt><kbd>L</kbd></dt><dd>영역 반복</dd></div>
+            <div><dt><kbd>S</kbd></dt><dd>소리 끄기</dd></div>
+          </dl>
+          <h3>마커 번호를 누른 뒤</h3>
+          <dl>
+            <div><dt><kbd>Shift</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>0.1초 옮기기</dd></div>
+            <div><dt><kbd>Delete</kbd></dt><dd>지우기</dd></div>
+          </dl>
+          <p>유튜브 화면을 누른 뒤에는 단축키가 안 들어. 화면 빈 곳을 한 번 눌러줘.</p>
+        </section>
         <nav class="list" aria-label="마커 사이 영역">
           <ul class="regions"></ul>
         </nav>
@@ -93,6 +114,7 @@
         <div class="ctl">
           <div class="left">
             <button class="q mark" title="단축키 M">마커 찍기</button>
+            <button class="q keys-open" aria-controls="keys" aria-expanded="false">단축키</button>
           </div>
           <div class="mid">
             <button class="ic restart" aria-label="영역 처음으로" title="영역 처음으로"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5.5v13L9.5 12z" /></svg></button>
