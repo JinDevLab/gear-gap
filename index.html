@@ -13,8 +13,18 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" />
   </head>
   <body>
+    <!-- 로고: 틈이 난 앰프 손잡이가 G로 읽힌다. public/favicon.svg도 같은 그림이다 -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="logo" viewBox="0 0 48 48" fill="none" stroke-width="7" stroke-linecap="round">
+        <path d="M36.7 11.3A18 18 0 1 0 42 24" stroke="currentColor" />
+        <circle cx="24" cy="24" r="9.5" fill="currentColor" />
+        <path d="M24 24H42" stroke="#f4c430" />
+      </symbol>
+    </svg>
+
     <main id="start">
-      <header class="wrap top"><a class="logo" href="./" data-home>Gear Gap</a></header>
+      <img class="pile" src="/src/images/gear.webp" width="799" height="1230" alt="" />
+      <header class="wrap top"><a class="logo" href="./" data-home><svg aria-hidden="true"><use href="#logo" /></svg>Gear Gap</a></header>
       <div class="wrap hero">
         <h1>손은 문제없음.<br />장비 차이임.</h1>
         <form class="ask" id="open" novalidate>
@@ -36,7 +46,7 @@
 
     <main id="practice" hidden>
       <aside class="books" id="books" aria-label="북마크">
-        <a class="logo" href="./" data-home>Gear Gap</a>
+        <a class="logo" href="./" data-home><svg aria-hidden="true"><use href="#logo" /></svg>Gear Gap</a>
         <form class="book-add" novalidate>
           <input type="url" autocomplete="off" aria-label="북마크할 유튜브 링크" placeholder="유튜브 링크 추가" />
           <button aria-label="북마크에 추가하고 열기" title="북마크에 추가하고 열기"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
@@ -51,9 +61,19 @@
 
       <header class="bar">
         <button class="books-open" aria-label="북마크 열기" aria-controls="books" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
-        <a class="logo" href="./" data-home>Gear Gap</a>
-        <p class="title"></p>
-        <button class="save"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z" /></svg>북마크</button>
+        <a class="logo" href="./" data-home><svg aria-hidden="true"><use href="#logo" /></svg>Gear Gap</a>
+        <img class="thumb" width="92" height="52" alt="" hidden />
+        <div class="song">
+          <p class="title"></p>
+          <ul class="facts">
+            <li class="author" hidden><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0" /></svg><span></span></li>
+            <li class="length" hidden><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" /></svg><span></span></li>
+            <li class="count"><svg viewBox="0 0 24 24"><path d="M6 21V4M6 5h12l-3 4 3 4H6" /></svg><span></span></li>
+          </ul>
+        </div>
+        <button class="tool share" hidden><svg viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4" /></svg><span></span></button>
+        <button class="tool keys-open" aria-label="단축키" title="단축키" aria-controls="keys" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 7h18v10H3zM7 10.5h.01M10.5 10.5h.01M14 10.5h.01M17.5 10.5h.01M8.5 14h7" /></svg></button>
+        <button class="tool save"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z" /></svg></button>
       </header>
 
       <div class="stage">
@@ -79,57 +99,70 @@
           </dl>
         </section>
         <nav class="list" aria-label="마커 사이 영역">
+          <p class="save-error" role="alert" hidden>브라우저가 저장을 막아서 마커는 창을 닫으면 사라져</p>
           <ul class="regions"></ul>
         </nav>
       </div>
 
       <div class="deck">
-        <div class="now">
-          <div class="heading" hidden>
-            <h2></h2>
-            <input class="name" aria-label="영역 이름" placeholder="이름 붙이기" maxlength="40" autocomplete="off" />
-          </div>
-          <span class="status"></span>
-          <button class="remove" hidden></button>
-          <button class="share" title="이 탭 공유를 허용하면 듣는 만큼 막대에 파형이 그려져" hidden></button>
-          <div class="rate">
-            <span class="rate-label">속도</span>
-            <button class="ic slower" aria-label="5% 느리게" title="5% 느리게, 단축키 ↓"><svg viewBox="0 0 24 24"><path d="M6 12h12" /></svg></button>
-            <span class="speed" aria-live="polite" aria-label="재생 속도"></span>
-            <button class="ic faster" aria-label="5% 빠르게" title="5% 빠르게, 단축키 ↑"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
+        <div class="timeline">
+          <div class="seek">
+            <svg class="ticks" aria-hidden="true"><path /></svg>
+            <div class="labels" aria-hidden="true"></div>
+            <div class="range"></div>
+            <div class="blocks" aria-hidden="true"></div>
+            <svg class="wave" aria-hidden="true"></svg>
+            <div class="markers"></div>
+            <span class="head"></span>
+            <div class="marker-menu" role="group" hidden>
+              <button class="nudge-back" aria-label="0.1초 앞으로 당기기">−0.1</button>
+              <span class="marker-time"></span>
+              <button class="nudge-on" aria-label="0.1초 뒤로 밀기">+0.1</button>
+              <button class="remove"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5" /></svg><span></span></button>
+            </div>
           </div>
         </div>
-        <div class="seek">
-          <div class="blocks" aria-hidden="true"></div>
-          <div class="range"></div>
-          <svg class="wave" aria-hidden="true"><path class="outside" /><path class="inside" /></svg>
-          <svg class="ticks" aria-hidden="true"><path class="outside" /><path class="inside" /></svg>
-          <div class="markers"></div>
-          <div class="marker-menu" hidden><button></button></div>
-          <span class="head"></span>
-          <div class="labels" aria-hidden="true"></div>
-          <span class="t cur">0:00</span>
-        </div>
-        <div class="ctl">
-          <div class="left">
-            <button class="q mark" title="단축키 M">마커 찍기</button>
-            <button class="q keys-open" aria-controls="keys" aria-expanded="false">단축키</button>
+
+        <!-- 루프 페달: 발판 스위치, 재생과 표시창, 손잡이 -->
+        <div class="pedal">
+          <div class="feet">
+            <button class="foot mark" title="마커 찍기, 단축키 M"><span class="led"></span><img src="/src/images/footswitch.webp" width="56" height="56" alt="" draggable="false" />마커</button>
+            <button class="foot loop" title="영역 반복, 단축키 L"><span class="led"></span><img src="/src/images/footswitch.webp" width="56" height="56" alt="" draggable="false" />반복</button>
           </div>
-          <div class="mid">
+          <div class="transport">
             <button class="ic restart" aria-label="영역 처음으로" title="영역 처음으로"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5.5v13L9.5 12z" /></svg></button>
             <button class="play" title="단축키 스페이스바">
               <svg class="off" viewBox="0 0 24 24"><path d="M7 4.500v15a1 1 0 0 0 1.500.86l12-7.500a1 1 0 0 0 0-1.720l-12-7.500A1 1 0 0 0 7 4.500z" /></svg>
               <svg class="on" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" /><rect x="14" y="4" width="5" height="16" rx="1.5" /></svg>
             </button>
-            <button class="ic loop" aria-label="영역 반복" title="영역 반복, 단축키 L"><svg viewBox="0 0 24 24"><path d="M17 2.500 20.500 6 17 9.500M3.500 11V9a3 3 0 0 1 3-3h14M7 21.500 3.500 18 7 14.500M20.500 13v2a3 3 0 0 1-3 3h-14" /></svg></button>
+            <div class="display">
+              <div class="clock"><b>0:00</b><small></small></div>
+              <div class="region" hidden>
+                <div class="name-box">
+                  <input class="name" aria-label="영역 이름" title="눌러서 이름 고치기" maxlength="40" autocomplete="off" />
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.500 4.500l3 3L8 19z" /></svg>
+                </div>
+                <small class="span"></small>
+                <small class="hint">Enter 저장, Esc 취소</small>
+              </div>
+              <div class="repeats" hidden><b></b><small></small></div>
+              <p class="message"></p>
+            </div>
           </div>
-          <div class="right">
-            <div class="volume">
-              <button class="ic mute" aria-label="소리 끄기" title="소리 끄기, 단축키 S">
+          <div class="knobs">
+            <button class="ic slower" aria-label="5% 느리게" title="5% 느리게, 단축키 ↓"><svg viewBox="0 0 24 24"><path d="M6 12h12" /></svg></button>
+            <div class="control">
+              <div class="knob rate" role="slider" tabindex="0" aria-label="재생 속도" title="위아래로 끌거나 휠을 굴려"><svg class="arc" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="37" pathLength="360" /><circle class="fill" cx="42" cy="42" r="37" pathLength="360" /></svg><img src="/src/images/knob.webp" width="56" height="56" alt="" draggable="false" /></div>
+              <p>속도 <b class="speed"></b></p>
+            </div>
+            <button class="ic faster" aria-label="5% 빠르게" title="5% 빠르게, 단축키 ↑"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
+            <div class="control volume">
+              <div class="knob" role="slider" tabindex="0" aria-label="음량" title="위아래로 끌거나 휠을 굴려"><svg class="arc" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="37" pathLength="360" /><circle class="fill" cx="42" cy="42" r="37" pathLength="360" /></svg><img src="/src/images/knob.webp" width="56" height="56" alt="" draggable="false" /></div>
+              <button class="mute" aria-label="소리 끄기" title="소리 끄기, 단축키 S">
                 <svg class="off" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" /></svg>
                 <svg class="on" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5" /></svg>
+                <b></b>
               </button>
-              <input type="range" min="0" max="100" step="1" aria-label="음량" />
             </div>
           </div>
         </div>

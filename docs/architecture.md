@@ -7,7 +7,7 @@
 - `index.html`: 첫 화면과 연습 화면의 뼈대, Referer 설정, 글꼴(Google Fonts)
 - `src/main.ts`: 링크 입력과 화면 전환. 주소가 `/?v=영상ID`면 연습 화면을 연다.
 - `src/practice.ts`: 연습 화면. 재생 위치 확인, 영역 반복, 입력 처리, 화면 갱신
-- `src/bookmark-panel.ts`: 왼쪽 북마크 목록, 첫 화면의 북마크, 연습 화면 제목
+- `src/bookmark-panel.ts`: 왼쪽 북마크 목록, 첫 화면의 북마크, 연습 화면 헤더의 제목·채널·썸네일
 - `src/bookmarks.ts`: 북마크 추가, 이름 바꾸기, 지우기, 저장
 - `src/youtube-player.ts`: 유튜브 IFrame Player API를 불러오고 오류 코드를 안내 문구로 바꾼다.
 - `src/marker.ts`: 마커와 영역 계산, 끝점 통과 판정
@@ -16,11 +16,13 @@
 - `src/waveform.ts`: 들은 소리를 칸에 담고, 다 들었는지 판정하고, 막대 높이로 바꾼다.
 - `src/scale.ts`: 막대 너비에 맞는 시간 눈금
 - `src/rate.ts`: 5% 단위 속도 계산
+- `src/knob.ts`: 손잡이의 값 계산과 끌기·휠·키보드 입력
 - `src/storage.ts`: 브라우저 저장
 - `src/youtube-url.ts`, `src/time.ts`: 링크 해석, 시간 표기
-- `src/style.css`: 스타일
+- `src/style.css`: 스타일. 조작부는 창이 아니라 자기 너비에 맞춰 바뀐다(컨테이너 쿼리).
+- `src/images/`: GPT로 만든 장비 더미, 손잡이, 발판 스위치 그림
 - `design/mockup.html`: 처음 확정한 화면 시안. 이후 바뀐 부분은 반영하지 않는다. 사이트에 포함되지 않는다.
-- `public/favicon.svg`: 탭 아이콘
+- `public/favicon.svg`: 탭 아이콘. 로고와 같은 그림이고, 화면의 로고는 `index.html`의 `#logo`다.
 - `.github/workflows/deploy.yml`: `v` 태그를 올리면 검사하고 배포한다.
 - `.github/workflows/ci.yml`: `claude/` 브랜치를 올리면 `npm run check`를 돌린다.
 

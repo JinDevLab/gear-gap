@@ -15,6 +15,9 @@ const ui = {
   open: $<HTMLButtonElement>('.books-open'),
   scrim: $<HTMLButtonElement>('.scrim'),
   title: $('.title'),
+  thumb: $<HTMLImageElement>('.thumb'),
+  author: $('.author'),
+  authorName: $('.author span'),
   save: $<HTMLButtonElement>('.save'),
   startBox: $('.start-books'),
   startList: $('.start-books ul'),
@@ -25,12 +28,15 @@ const ICONS = {
   remove: 'M6 6l12 12M18 6 6 18',
 };
 
+const thumbnailOf = (videoId: string) => `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
+
 /** 북마크 목록과 연습 화면의 제목을 맡는다. 제목은 북마크에서 고친 이름을 먼저 쓴다. */
 export function createBookmarkPanel(open: (videoId: string) => void) {
   const store = safeLocalStorage();
   let bookmarks = loadBookmarks(store);
   let videoId: string | null = null;
   let youtubeTitle = '';
+  let author = '';
   let editing: string | null = null;
   let deleted: { bookmark: Bookmark; index: number } | null = null;
 
@@ -73,8 +79,14 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
   function linkTo(bookmark: Bookmark) {
     const link = document.createElement('a');
     link.href = `?v=${bookmark.videoId}`;
-    link.textContent = bookmark.title || '제목 불러오는 중';
-    link.title = link.textContent;
+    const image = document.createElement('img');
+    const title = document.createElement('span');
+    image.src = thumbnailOf(bookmark.videoId);
+    image.alt = '';
+    image.loading = 'lazy';
+    title.textContent = bookmark.title || '제목 불러오는 중';
+    link.title = title.textContent;
+    link.append(image, title);
     link.addEventListener('click', (event) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
@@ -138,25 +150,42 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
     const saved = current();
     const title = saved?.title || youtubeTitle;
     ui.title.textContent = title;
-    ui.save.hidden = saved !== undefined;
+    ui.author.hidden = !author;
+    ui.authorName.textContent = author;
+    const action = saved ? '북마크에서 지우기' : '북마크에 저장';
+    ui.save.setAttribute('aria-pressed', String(saved !== undefined));
+    ui.save.setAttribute('aria-label', action);
+    ui.save.title = action;
     document.title = videoId && title ? `${title} | Gear Gap` : 'Gear Gap';
   }
 
   ui.save.addEventListener('click', () => {
     if (!videoId) return;
     const id = videoId;
+    const saved = current();
+    if (saved) {
+      deleted = { bookmark: saved, index: bookmarks.indexOf(saved) };
+      update((latest) => removeBookmark(latest, id));
+      return;
+    }
+    // 잘못 눌러 지웠다가 다시 누르면 고쳐 둔 이름과 자리까지 되살린다.
+    if (deleted?.bookmark.videoId === id) {
+      restore();
+      return;
+    }
     deleted = null;
     update((latest) => addBookmark(latest, { videoId: id, title: youtubeTitle }));
     // 좁은 화면에서는 목록이 접혀 있어 저장하지 못했다는 안내가 안 보인다.
     if (!ui.error.hidden) toggleDrawer(true);
   });
 
-  ui.undo.addEventListener('click', () => {
+  function restore() {
     if (!deleted) return;
     const { bookmark, index } = deleted;
     deleted = null;
     update((latest) => addBookmark(latest, bookmark, index));
-  });
+  }
+  ui.undo.addEventListener('click', restore);
 
   ui.form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -188,13 +217,17 @@ export function createBookmarkPanel(open: (videoId: string) => void) {
     setVideo(id: string | null) {
       videoId = id;
       youtubeTitle = '';
+      author = '';
+      ui.thumb.hidden = !id;
+      if (id) ui.thumb.src = thumbnailOf(id);
       toggleDrawer(false);
       render();
     },
-    /** 유튜브가 제목을 알려줬을 때 부른다. */
-    setYoutubeTitle(title: string) {
-      if (title === youtubeTitle) return;
+    /** 유튜브가 제목과 채널 이름을 알려줬을 때 부른다. */
+    setYoutubeTitle(title: string, channel: string) {
+      if (title === youtubeTitle && channel === author) return;
       youtubeTitle = title;
+      author = channel;
       const saved = current();
       if (saved && !saved.title) update((latest) => renameBookmark(latest, saved.videoId, title));
       else if (!editing) render();

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { WaveRecorder, completeIfHeard, createWaveform, toBars, type Waveform } from './waveform';
+import { WaveRecorder, completeIfHeard, createWaveform, sliceBars, toBars, type Waveform } from './waveform';
 
 const waveOf = (levels: (number | null)[], duration = levels.length / 10): Waveform => ({ duration, levels, complete: false });
 
@@ -107,4 +107,12 @@ describe('막대로 그리기', () => {
     expect(toBars(waveOf([0, 0]), 2)).toEqual([0, 0]);
     expect(toBars(waveOf([500, null]), 2)).toEqual([1, null]);
   });
+});
+
+test('전체 막대에서 한 영역만 잘라 묶고 못 들은 곳은 비운다', () => {
+  const bars = [0, 0, 0.2, 0.4, 0.6, 1, null, null];
+  expect(sliceBars(bars, 0.25, 0.75, 2)).toEqual([expect.closeTo(0.3), expect.closeTo(0.8)]);
+  expect(sliceBars(bars, 0.5, 1, 2)).toEqual([expect.closeTo(0.8), null]);
+  // 막대보다 잘게 나눠도 빈칸이 생기지 않는다.
+  expect(sliceBars(bars, 0.25, 0.5, 4)).toEqual([0.2, 0.2, 0.4, 0.4]);
 });

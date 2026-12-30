@@ -76,6 +76,16 @@ export function completeIfHeard(wave: Waveform): void {
   wave.complete = true;
 }
 
+/** 전체 막대에서 from~to(0~1) 부분만 count개로 다시 묶는다. 못 들은 곳은 null이다. */
+export function sliceBars(bars: readonly (number | null)[], from: number, to: number, count: number): (number | null)[] {
+  return Array.from({ length: count }, (_, index) => {
+    const at = (share: number) => Math.floor((from + (to - from) * share) * bars.length);
+    const first = at(index / count);
+    const known = bars.slice(first, Math.max(first + 1, at((index + 1) / count))).filter((bar) => bar !== null);
+    return known.length ? known.reduce((sum, bar) => sum + bar, 0) / known.length : null;
+  });
+}
+
 /** 막대 개수에 맞춰 묶은 높이(0~1) */
 export function toBars(wave: Waveform, count: number): (number | null)[] {
   const { levels } = wave;

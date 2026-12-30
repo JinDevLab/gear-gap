@@ -14,8 +14,8 @@ export interface YouTubePlayer {
   mute(): void;
   unMute(): void;
   destroy(): void;
-  /** 공식 문서에 없어서 없을 수도 있다. 제목을 보여줄 때만 쓴다. */
-  getVideoData?(): { title?: string } | undefined;
+  /** 공식 문서에 없어서 없을 수도 있다. 제목과 채널 이름을 보여줄 때만 쓴다. */
+  getVideoData?(): { title?: string; author?: string } | undefined;
 }
 
 interface PlayerOptions {
