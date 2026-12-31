@@ -16,6 +16,8 @@ export interface YouTubePlayer {
   destroy(): void;
   /** 공식 문서에 없어서 없을 수도 있다. 제목과 채널 이름을 보여줄 때만 쓴다. */
   getVideoData?(): { title?: string; author?: string } | undefined;
+  /** 자막을 끄는 데 쓰는 값은 공식 문서에 없다. */
+  setOption?(module: string, option: string, value: unknown): void;
 }
 
 interface PlayerOptions {
@@ -28,6 +30,7 @@ interface PlayerOptions {
     onStateChange(event: { data: number }): void;
     onPlaybackRateChange(event: { data: number }): void;
     onError(event: { data: number }): void;
+    onApiChange?(event: { target: YouTubePlayer }): void;
   };
 }
 
@@ -70,6 +73,18 @@ function loadApi(): Promise<YouTubeApi> {
   return loading;
 }
 
+/**
+ * 유튜브에서 자막을 켜 둔 사람에게는 여기서도 자막이 떠서 영상 아래쪽 타브를 가리므로 끈다.
+ * 자막을 끄는 공식 설정은 없다. 유튜브가 막아도 재생에는 지장이 없어야 하므로 실패는 넘긴다.
+ */
+export function turnOffCaptions(player: Pick<YouTubePlayer, 'setOption'>): void {
+  try {
+    player.setOption?.('captions', 'track', {});
+  } catch {
+    // 자막이 보일 뿐이다.
+  }
+}
+
 export async function createPlayer(element: HTMLElement, videoId: string, events: PlayerOptions['events']): Promise<YouTubePlayer> {
   const api = await loadApi();
   return new api.Player(element, {
@@ -78,7 +93,8 @@ export async function createPlayer(element: HTMLElement, videoId: string, events
     videoId,
     // 이동할 때마다 유튜브 막대가 몇 초씩 떠서 영상 아래쪽 타브를 가리므로 끈다.
     playerVars: { playsinline: 1, rel: 0, controls: 0, origin: location.origin },
-    events,
+    // 자막 기능을 불러올 때마다 온다.
+    events: { ...events, onApiChange: ({ target }) => turnOffCaptions(target) },
   });
 }
 
